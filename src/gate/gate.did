@@ -1,0 +1,82 @@
+type Action = record {
+  kind : ActionKind;
+  attestation : AttestationTier;
+  visibility : PublicationTier;
+};
+type ActionKind = variant {
+  PublishPackage : record {
+    provenance : opt text;
+    artifact_hash : text;
+    name : text;
+    version : text;
+    registry : text;
+  };
+  Custom : record { kind : text; payload : text };
+  DataExport : record { dataset : text; destination : text; bytes : nat64 };
+  Payment : record { to : principal; memo : text; amount_e8s : nat64 };
+  IncidentReport : record {
+    details_uri : text;
+    summary : text;
+    severity : text;
+  };
+  DestructiveOp : record { description : text; target : text };
+  ConfigChange : record { description : text; target : text };
+};
+type AttestationTier = variant { Audited; Mandated; SelfAsserted };
+type AuditEntry = record {
+  ts : nat64;
+  seq : nat64;
+  actor : principal;
+  hash : text;
+  prev_hash : text;
+  attestation : AttestationTier;
+  event : text;
+  proposal_id : opt nat64;
+  visibility : PublicationTier;
+  substrate : text;
+};
+type HttpRequest = record {
+  url : text;
+  method : text;
+  body : blob;
+  headers : vec record { text; text };
+};
+type HttpResponse = record {
+  body : blob;
+  headers : vec record { text; text };
+  status_code : nat16;
+};
+type Policy = record {
+  required_approvals : nat32;
+  max_payment_e8s_per_day : nat64;
+  min_human_approvals : nat32;
+  timelock_ns : nat64;
+};
+type Proposal = record {
+  id : nat64;
+  status : Status;
+  action : Action;
+  requester : principal;
+  execute_after : nat64;
+  created_at : nat64;
+  approvals : vec principal;
+};
+type PublicationTier = variant { Committed; AuthorityOnly; Public };
+type Result = variant { Ok; Err : text };
+type Result_1 = variant { Ok : text; Err : text };
+type Role = variant { Auditor; Approver; Admin; Agent };
+type Status = variant { Approved; Rejected; Executed; Pending };
+service : (principal) -> {
+  add_principal : (principal, Role) -> ();
+  approve : (nat64) -> (Result);
+  audit_tail : (nat64) -> (vec AuditEntry) query;
+  chain_head : () -> (text) query;
+  execute : (nat64) -> (Result_1);
+  http_request : (HttpRequest) -> (HttpResponse) query;
+  pending_proposals : () -> (vec Proposal) query;
+  ping : () -> (text) query;
+  propose : (Action) -> (nat64);
+  reject : (nat64) -> (Result);
+  set_policy : (text, Policy) -> ();
+  verify_chain : () -> (bool) query;
+}

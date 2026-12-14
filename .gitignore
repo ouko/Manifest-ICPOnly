@@ -1,0 +1,8 @@
+.dfx/
+target/
+.verification/
+anchor-data/
+deps/
+__pycache__/
+*.py[cod]
+.DS_Store

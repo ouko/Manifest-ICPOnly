@@ -1,0 +1,47 @@
+# TASKS — Manifest Gate build checklist
+
+Status is truth only when accompanied by its verification result. Format:
+`- [ ] Tnn · title — verify: <command> → expected` and when done: `[x] … ✅ <date> · <evidence one-liner>`
+
+## Phase 1 — Control plane + evidence plane MVP
+
+### Milestone A: skeleton builds and deploys
+- [x] T01 · Repo scaffold: `dfx.json`, workspace `Cargo.toml`, `src/gate/Cargo.toml`, empty `lib.rs`, `gate.did` — verify: `dfx build` → compiles with no errors ✅ 2026-12-14 · Clean `dfx deploy gate` compiled and installed `gate`; `dfx canister call gate ping` returned `("gate alive")`.
+- [x] T02 · Data model + candid types (Role, tiers, ActionKind, Action, Policy, Proposal, AuditEntry, Status) + `candid::export_service!` test — verify: `cargo test` → writes `gate.did`, matches expected interface ✅ 2026-12-14 · `cargo test --manifest-path src/gate/Cargo.toml`: 4 passed; generated `gate.did` contains all 7 ActionKind variants; locked Wasm `cargo check` passed.
+- [x] T03 · `init(admin)` seeds Admin role + `critical` default policy (3-of-3 human, 1h timelock) + genesis audit entry — verify: `dfx canister call gate chain_head` → non-EMPTY hash; `audit_tail 1` shows `gate_initialized` ✅ 2026-12-14 · 5 host tests passed; clean admin-argument deploy returned chain head `f4f49d57…e3`; `audit_tail (1)` showed `gate_initialized`, `Mandated`, `Public`, and `prev_hash = "GENESIS"`.
+
+### Milestone B: policy gate core
+- [x] T04 · `add_principal` (Admin-only) + `set_policy` (Admin-only), both audited — verify: non-admin call traps with "admin only" ✅ 2026-12-14 · 10 host tests passed; live non-admin `add_principal` trapped `admin only`; audit showed `register_principal 2vxsx-fae as Agent` and `set_policy publish -> quorum 2 (human 2) timelock 0ns`.
+- [x] T05 · `propose` — registered-only, assigns id, sets `execute_after`, audits — verify: unregistered principal rejected; agent principal CAN propose ✅ 2026-12-14 · Live anonymous unregistered proposal trapped `unregistered principal`; after Agent registration the same caller received `(0 : nat64)` and audit event `propose #0: PublishPackage …`.
+- [x] T06 · `approve`/`reject` — role-guarded, no double approval, status transitions — verify: Agent caller → error; second approval by same principal → error ✅ 2026-12-14 · 13 host tests passed; live Agent/Auditor approvals returned `agents/auditors cannot approve`, duplicate returned `already approved`, and audits showed `approve #0 -> Pending`, `Approved`, and `reject #1`.
+- [x] T07 · Quorum logic: `min_human_approvals` enforced — verify: 2-of-2 quorum with 1 agent-approval attempt still cannot execute (agents can't approve — prove with calls) ✅ 2026-12-14 · Unit quorum test proved 2-of-2 with one Agent fails the human minimum while Admin+Approver passes; live Agent `approve (0)` returned `Err = "agents/auditors cannot approve"` and added no approval/audit.
+- [x] T08 · `execute` — re-validation, time-lock, velocity breaker, stub `execute_effect` — verify: DestructiveOp before 1h → error with seconds-remaining; payment above daily cap → velocity error; valid payment → `Ok("EFFECT …")` ✅ 2026-12-14 · 16 host tests passed; live calls returned `time-locked: 3597 seconds remaining`, valid `Ok = "EFFECT [Payment …]"`, second-payment `daily payment velocity limit exceeded`, and post-approval Agent demotion `quorum no longer satisfied`.
+- [x] T09 · Audit rail: hash chain with field separators, `audit_tail`, `chain_head`, `verify_chain` — verify: 10+ mixed events → `verify_chain() == true` ✅ 2026-12-14 · 17 host tests and clean `dfx build` passed; initial live 12-event verification returned `true`; temporary event tamper returned `false`; hook removed and final clean 12-event verification returned `true` with head `0f031684…c0dc4` and tail seq 11–12.
+
+### Milestone C: dashboard
+- [x] T10 · `http_request` serves dashboard HTML — verify: `curl http://$(dfx canister id gate).localhost:4943/` → 200 HTML ✅ 2026-12-14 · Live curl returned `HTTP 200` and `content-type: text/html; charset=utf-8`; `cmp` proved the served body byte-identical to `frontend/dashboard.html`; host asset test and locked Wasm build passed.
+- [x] T11 · II login + pending list + approve/reject buttons + rail tail + chain status — verify: manual round-trip in browser; approve updates rail visibly ✅ 2026-12-14 · Real Chrome + local II anchors 10000/10001 produced distinct approvers `kgsyd…tae` and `ku7m7…bae`; proposal #0 showed 1 approval after entry #4 (`Pending`), disappeared after the second approval at entry #6 (`Approved`), and final head `f384dc3f…a24b4` stayed verified with zero captured console/HTTP errors.
+
+### Milestone D: hardening pass (phase-1 scope only)
+- [x] T12 · Error-path audit: every `#[update]` appends exactly one audit entry on success, none on trap — verify: code review + call tests ✅ 2026-12-14 · Clean `scripts/verify-phase1-invariants.sh`: 20 host tests passed; I1 Agent propose succeeded while approve/reject/admin updates failed; I2 quorum/role, human-minimum, timelock, and velocity execution tests passed; I3 every successful update type appended exactly one entry and live seq advanced 1→6 while traps/Err left head+seq unchanged; I4 synthetic Agent approval failed human minimum; I5 ConfigChange+DestructiveOp mapped to critical; I6 mixed-event tamper test and live `verify_chain=true` passed; I7 grep found no signing references in core/lib and exactly one `execute_effect` seam. Final `PHASE1_INVARIANTS_OK`.
+- [x] T13 · candid interface final sync — verify: `cargo test export_candid` output == `gate.did` (diff empty) ✅ 2026-12-14 · `cargo test --manifest-path src/gate/Cargo.toml export_candid`: 1 passed; pre/post-generation `diff -u` was empty (exit 0), so no file update or build rerun was needed.
+
+### Milestone E: portability (D11 — dual-substrate posture)
+- [x] T14 · Platform isolation refactor: `core/` (pure Rust: model, policy, rail, transitions) vs `platform/icp.rs` (all ic_cdk imports) — verify: `cargo test` passes on host with zero ICP deps in `core/`; `dfx build` still clean ✅ 2026-12-14 · 16 host tests and `cargo fmt --check` passed; `core/` had zero `ic_cdk` matches; clean `dfx build` succeeded and live propose/approve/execute returned `(0)`, `Ok`, and `Ok = "EFFECT …"`.
+- [x] T15 · Anchor service (off-chain): hourly Merkle root over new rail entries → anchor log file; weekly full export with `substrate` tags; `verify_anchors.py` recomputes roots + linkage — verify: seeded 100+ events → verifier exits 0; corrupting one entry → verifier exits non-zero ✅ 2026-12-14 · 6 Python tests passed; live 105-event ICP rail anchored seq 1–105 with root `db039a54…a038` and full substrate-tagged export; verifier returned `OK entries=105 anchors=1`; corrupting entry 50 returned exit `1` (`hash mismatch`); restored export returned `OK entries=105` and exit `0`.
+- [x] T16 · Chain-continuity format: `AuditEntry.substrate` field, default "icp"; doc the fallback continuity rule (first entry on new substrate takes `prev_hash` = last anchor root) — verify: candid round-trip of tagged entries; rule written into 02_ARCHITECTURE.md ✅ 2026-12-14 · `AuditEntry.substrate : text` is in generated `gate.did`; genesis Candid round-trip preserved `icp`; live execution showed `substrate = "icp"`; 02_ARCHITECTURE.md:104 already states the required fallback `prev_hash` rule.
+
+## Phase 2+ (parked — do NOT start in phase 1)
+- [ ] T20 · Chain-key ECDSA signing in `execute_effect()` (threshold ECDSA via management canister)
+- [ ] T21 · Edge adapter: npm publish proof-of-concept (hash-verified, quorum-gated)
+- [ ] T22 · Stable-memory migration (`ic-stable-structures`) + certified rail head (`certified_data_set`)
+- [ ] T23 · vetKeys vault spike
+- [ ] T24 · Rail split into dedicated append-only canister
+- [ ] T25 · Canton warm-standby spike (TRIGGER-GATED by D11 tripwires or client mandate): `Payment`, `DestructiveOp`, `IncidentReport` only; continuity entry per T16; quarterly parity run of invariant tests
+- [ ] T26 · Kill-switch drill runbook + first execution (after T25): freeze primary → activate standby → scripted propose/approve/execute → verify chain continuity → drill report
+
+## Notes / discoveries
+- 2026-12-14 · T10/T11 local compatibility: dfx 0.15.1 requires the requested v2 CDN packages pinned to 2.0.0 (later v2 agents probe unsupported v3 update endpoints), plus local-only `verifyQuerySignatures: false`; production verification stays enabled. Local II uses official `release-2023-05-30` development assets because newer II releases are incompatible with the legacy replica. These are test-runtime settings, not new production libraries or an architecture change.
+- 2026-12-14 · T15 uses only Python standard-library modules. `anchor_service.py` polls read-only `audit_tail`, appends immutable segments and hourly anchors, and writes a full export weekly (`--once` forces both for verification). `verify_anchors.py` recomputes entry hashes, Merkle roots, anchor linkage, sequence coverage, substrate tags, and cross-substrate continuity. Local storage defaults to `anchor-data/`; Q4 remains open for each client's S3 Object Lock target.
+- 2026-12-14 · T12's clean verification script reuses `anchors/anchor_service.py::parse_dfx_output` for audit sequence assertions because dfx 0.15.1 may render either named or hashed Candid fields. No production behavior changed.
+(Agents append dated findings here — surprises, dependency issues, design friction. This log feeds `05_DECISIONS.md`.)

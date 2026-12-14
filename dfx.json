@@ -1,0 +1,16 @@
+{
+  "canisters": {
+    "gate": {
+      "type": "rust",
+      "package": "gate",
+      "candid": "src/gate/gate.did"
+    },
+    "internet_identity": {
+      "type": "custom",
+      "candid": "https://github.com/dfinity/internet-identity/releases/download/release-2023-05-30/internet_identity.did",
+      "wasm": "https://github.com/dfinity/internet-identity/releases/download/release-2023-05-30/internet_identity_dev.wasm.gz",
+      "specified_id": "bkyz2-fmaaa-aaaaa-qaaaq-cai"
+    }
+  },
+  "version": 1
+}

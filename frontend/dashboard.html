@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manifest Gate — Approval Console</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --surface-page: oklch(0.18 0.015 180);
+      --surface-raised: oklch(0.22 0.018 180);
+      --surface-hover: oklch(0.27 0.022 180);
+      --border-subtle: oklch(0.34 0.025 180);
+      --text-primary: oklch(0.94 0.015 165);
+      --text-secondary: oklch(0.76 0.025 175);
+      --accent-primary: oklch(0.79 0.14 165);
+      --accent-ink: oklch(0.22 0.04 170);
+      --danger-primary: oklch(0.70 0.18 28);
+      --focus-ring: oklch(0.85 0.12 165);
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: var(--surface-page);
+      color: var(--text-primary);
+      font-family: "Avenir Next", "Segoe UI", sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+    }
+    button {
+      min-height: 44px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 8px 16px;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+      transition: background-color 160ms ease-out, border-color 160ms ease-out, opacity 160ms ease-out;
+    }
+    button:hover { filter: brightness(1.08); }
+    button:active { transform: translateY(1px); }
+    button:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+    button:disabled { cursor: not-allowed; opacity: 0.5; }
+    .button-primary { background: var(--accent-primary); color: var(--accent-ink); }
+    .button-secondary { background: var(--surface-raised); color: var(--text-primary); border-color: var(--border-subtle); }
+    .button-danger { background: transparent; color: var(--danger-primary); border-color: var(--danger-primary); }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 28px 32px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .brand { display: flex; align-items: center; gap: 16px; }
+    .brand-mark { width: 40px; height: 40px; color: var(--accent-primary); flex: none; }
+    h1 { margin: 0; font-size: 24px; line-height: 1.2; letter-spacing: -0.02em; }
+    .subtitle { margin: 4px 0 0; color: var(--text-secondary); font-size: 14px; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    main { max-width: 1440px; margin: 0 auto; padding: 32px; }
+    .status-message {
+      min-height: 28px;
+      margin: 0 0 16px;
+      color: var(--text-secondary);
+    }
+    .status-message.error { color: var(--danger-primary); }
+    .status-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(180px, 0.6fr);
+      border-top: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+      margin-bottom: 32px;
+    }
+    .status-item { padding: 20px 24px 20px 0; min-width: 0; }
+    .status-item + .status-item { border-left: 1px solid var(--border-subtle); padding-left: 24px; }
+    .label {
+      display: block;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .value { display: block; overflow-wrap: anywhere; }
+    .mono { font-family: "SFMono-Regular", Consolas, monospace; font-size: 14px; }
+    .chain-value { display: flex; align-items: center; gap: 8px; font-weight: 650; }
+    .status-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--text-secondary); flex: none; }
+    .chain-value.valid { color: var(--accent-primary); }
+    .chain-value.valid .status-dot { background: var(--accent-primary); }
+    .chain-value.invalid { color: var(--danger-primary); }
+    .chain-value.invalid .status-dot { background: var(--danger-primary); }
+    .workspace { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr); gap: 40px; }
+    .section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+    h2 { margin: 0; font-size: 18px; line-height: 1.4; }
+    .count { color: var(--text-secondary); font-size: 14px; }
+    .proposal {
+      padding: 24px 0;
+      border-top: 1px solid var(--border-subtle);
+    }
+    .proposal:first-child { border-top: 0; padding-top: 0; }
+    .proposal-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .proposal-title { margin: 0; font-size: 17px; font-weight: 700; }
+    .kind {
+      color: var(--accent-primary);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .proposal-detail { margin: 12px 0; color: var(--text-secondary); overflow-wrap: anywhere; }
+    .proposal-meta { margin: 0 0 16px; color: var(--text-secondary); font-size: 14px; overflow-wrap: anywhere; }
+    .proposal-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .rail-list { list-style: none; padding: 0; margin: 0; }
+    .rail-entry { padding: 16px 0; border-top: 1px solid var(--border-subtle); }
+    .rail-entry:first-child { border-top: 0; padding-top: 0; }
+    .rail-topline { display: flex; justify-content: space-between; gap: 16px; color: var(--text-secondary); font-size: 12px; }
+    .rail-event { margin: 4px 0; overflow-wrap: anywhere; }
+    .rail-hash { color: var(--text-secondary); overflow-wrap: anywhere; }
+    .empty-state { padding: 32px 0; color: var(--text-secondary); border-top: 1px solid var(--border-subtle); }
+    @media (max-width: 900px) {
+      .workspace { grid-template-columns: 1fr; }
+      .status-grid { grid-template-columns: 1fr; }
+      .status-item + .status-item { border-left: 0; border-top: 1px solid var(--border-subtle); padding-left: 0; }
+      .status-item { padding: 16px 0; }
+    }
+    @media (max-width: 600px) {
+      .topbar { align-items: flex-start; flex-direction: column; padding: 20px 16px; }
+      main { padding: 24px 16px; }
+      .actions { width: 100%; }
+      .actions button { flex: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      button { transition: none; }
+      button:active { transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <path d="M20 3 34 8v10c0 9-5.7 15.8-14 19-8.3-3.2-14-10-14-19V8l14-5Z" stroke="currentColor" stroke-width="2"/>
+        <path d="m13 20 4.5 4.5L27.5 14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div>
+        <h1>Manifest Gate</h1>
+        <p class="subtitle">Approval console · zero standing privilege</p>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="refresh" class="button-secondary" type="button">Refresh</button>
+      <button id="logout" class="button-secondary" type="button" hidden>Sign out</button>
+      <button id="login" class="button-primary" type="button">Sign in with Internet Identity</button>
+    </div>
+  </header>
+
+  <main>
+    <p id="status-message" class="status-message" role="status" aria-live="polite">Loading canister state…</p>
+    <section class="status-grid" aria-label="Session and chain status">
+      <div class="status-item">
+        <span class="label">Principal</span>
+        <span id="principal" class="value mono">Anonymous · sign in to approve</span>
+      </div>
+      <div class="status-item">
+        <span class="label">Chain head</span>
+        <span id="chain-head" class="value mono">Loading…</span>
+      </div>
+      <div class="status-item">
+        <span class="label">Rail integrity</span>
+        <span id="chain-status" class="chain-value"><span class="status-dot"></span><span>Checking…</span></span>
+      </div>
+    </section>
+
+    <div class="workspace">
+      <section aria-labelledby="pending-title">
+        <div class="section-heading">
+          <h2 id="pending-title">Pending proposals</h2>
+          <span id="pending-count" class="count">—</span>
+        </div>
+        <div id="pending-proposals"></div>
+      </section>
+      <section aria-labelledby="rail-title">
+        <div class="section-heading">
+          <h2 id="rail-title">Audit rail</h2>
+          <span class="count">Last 12 entries</span>
+        </div>
+        <ol id="audit-rail" class="rail-list"></ol>
+      </section>
+    </div>
+  </main>
+
+  <script type="module">
+    import { AuthClient } from "https://esm.sh/@dfinity/auth-client@2.0.0?deps=@dfinity/agent@2.0.0,@dfinity/candid@2.0.0,@dfinity/identity@2.0.0,@dfinity/principal@2.0.0";
+    import { HttpAgent, Actor } from "https://esm.sh/@dfinity/agent@2.0.0?deps=@dfinity/candid@2.0.0,@dfinity/principal@2.0.0";
+
+    const canisterId = location.hostname.split(".")[0];
+    const isLocal = location.hostname.endsWith("localhost");
+    const host = isLocal ? "http://localhost:4943" : "https://icp0.io";
+    const identityProvider = isLocal
+      ? `http://${new URLSearchParams(location.search).get("ii") || "bkyz2-fmaaa-aaaaa-qaaaq-cai"}.localhost:4943`
+      : "https://identity.internetcomputer.org";
+
+    const idlFactory = ({ IDL }) => {
+      const Attestation = IDL.Variant({ SelfAsserted: IDL.Null, Audited: IDL.Null, Mandated: IDL.Null });
+      const Visibility = IDL.Variant({ Public: IDL.Null, Committed: IDL.Null, AuthorityOnly: IDL.Null });
+      const Kind = IDL.Variant({
+        Payment: IDL.Record({ to: IDL.Principal, amount_e8s: IDL.Nat64, memo: IDL.Text }),
+        PublishPackage: IDL.Record({ registry: IDL.Text, name: IDL.Text, version: IDL.Text, artifact_hash: IDL.Text, provenance: IDL.Opt(IDL.Text) }),
+        DataExport: IDL.Record({ dataset: IDL.Text, bytes: IDL.Nat64, destination: IDL.Text }),
+        ConfigChange: IDL.Record({ target: IDL.Text, description: IDL.Text }),
+        DestructiveOp: IDL.Record({ target: IDL.Text, description: IDL.Text }),
+        IncidentReport: IDL.Record({ severity: IDL.Text, summary: IDL.Text, details_uri: IDL.Text }),
+        Custom: IDL.Record({ kind: IDL.Text, payload: IDL.Text })
+      });
+      const Action = IDL.Record({ kind: Kind, attestation: Attestation, visibility: Visibility });
+      const Status = IDL.Variant({ Pending: IDL.Null, Approved: IDL.Null, Executed: IDL.Null, Rejected: IDL.Null });
+      const Proposal = IDL.Record({
+        id: IDL.Nat64,
+        action: Action,
+        requester: IDL.Principal,
+        approvals: IDL.Vec(IDL.Principal),
+        status: Status,
+        created_at: IDL.Nat64,
+        execute_after: IDL.Nat64
+      });
+      const Entry = IDL.Record({
+        seq: IDL.Nat64,
+        ts: IDL.Nat64,
+        actor: IDL.Principal,
+        event: IDL.Text,
+        proposal_id: IDL.Opt(IDL.Nat64),
+        attestation: Attestation,
+        visibility: Visibility,
+        prev_hash: IDL.Text,
+        hash: IDL.Text,
+        substrate: IDL.Text
+      });
+      return IDL.Service({
+        pending_proposals: IDL.Func([], [IDL.Vec(Proposal)], ["query"]),
+        approve: IDL.Func([IDL.Nat64], [IDL.Variant({ Ok: IDL.Null, Err: IDL.Text })], []),
+        reject: IDL.Func([IDL.Nat64], [IDL.Variant({ Ok: IDL.Null, Err: IDL.Text })], []),
+        audit_tail: IDL.Func([IDL.Nat64], [IDL.Vec(Entry)], ["query"]),
+        chain_head: IDL.Func([], [IDL.Text], ["query"]),
+        verify_chain: IDL.Func([], [IDL.Bool], ["query"])
+      });
+    };
+
+    const elements = {
+      login: document.getElementById("login"),
+      logout: document.getElementById("logout"),
+      refresh: document.getElementById("refresh"),
+      principal: document.getElementById("principal"),
+      chainHead: document.getElementById("chain-head"),
+      chainStatus: document.getElementById("chain-status"),
+      pending: document.getElementById("pending-proposals"),
+      pendingCount: document.getElementById("pending-count"),
+      rail: document.getElementById("audit-rail"),
+      message: document.getElementById("status-message")
+    };
+
+    let authClient;
+    let actor;
+    let authenticated = false;
+    let currentPrincipal = null;
+    let refreshInFlight = false;
+
+    function setStatus(message, isError = false) {
+      elements.message.textContent = message;
+      elements.message.classList.toggle("error", isError);
+    }
+
+    function variantName(value) {
+      return Object.keys(value)[0];
+    }
+
+    function hashPreview(hash) {
+      return hash === "EMPTY" ? hash : `${hash.slice(0, 16)}…${hash.slice(-8)}`;
+    }
+
+    function kindSummary(kind) {
+      const name = variantName(kind);
+      const detail = kind[name];
+      const summaries = {
+        Payment: () => `${detail.amount_e8s.toString()} e8s to ${detail.to.toText()} · ${detail.memo}`,
+        PublishPackage: () => `${detail.registry}/${detail.name}@${detail.version} · artifact ${detail.artifact_hash}`,
+        DataExport: () => `${detail.dataset} · ${detail.bytes.toString()} bytes to ${detail.destination}`,
+        ConfigChange: () => `${detail.target} · ${detail.description}`,
+        DestructiveOp: () => `${detail.target} · ${detail.description}`,
+        IncidentReport: () => `${detail.severity} · ${detail.summary}`,
+        Custom: () => `${detail.kind} · ${detail.payload}`
+      };
+      return { name, summary: summaries[name]() };
+    }
+
+    async function makeActor(identity) {
+      // dfx 0.15.1's legacy local replica signs queries incompatibly with v2 agents.
+      const agent = new HttpAgent({ identity, host, verifyQuerySignatures: !isLocal });
+      if (isLocal) await agent.fetchRootKey();
+      return Actor.createActor(idlFactory, { agent, canisterId });
+    }
+
+    function updateSessionUi() {
+      elements.login.hidden = authenticated;
+      elements.logout.hidden = !authenticated;
+      elements.principal.textContent = authenticated
+        ? currentPrincipal.toText()
+        : "Anonymous · sign in to approve";
+    }
+
+    async function activateSession() {
+      const identity = authClient.getIdentity();
+      currentPrincipal = identity.getPrincipal();
+      authenticated = true;
+      actor = await makeActor(identity);
+      updateSessionUi();
+    }
+
+    async function endSession() {
+      await authClient.logout();
+      authenticated = false;
+      currentPrincipal = null;
+      actor = await makeActor(undefined);
+      updateSessionUi();
+      await refresh();
+      setStatus("Signed out. Public rail data remains available.");
+    }
+
+    function actionButton(label, className, proposalId, action) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = className;
+      button.textContent = label;
+      button.dataset.proposalId = proposalId.toString();
+      button.dataset.action = action;
+      button.addEventListener("click", () => mutateProposal(proposalId, action, button));
+      return button;
+    }
+
+    function renderProposals(proposals) {
+      elements.pending.replaceChildren();
+      elements.pendingCount.textContent = `${proposals.length} awaiting decision`;
+      if (!proposals.length) {
+        const empty = document.createElement("p");
+        empty.className = "empty-state";
+        empty.textContent = "No pending proposals. The queue is clear.";
+        elements.pending.append(empty);
+        return;
+      }
+
+      for (const proposal of proposals) {
+        const { name, summary } = kindSummary(proposal.action.kind);
+        const article = document.createElement("article");
+        article.className = "proposal";
+        article.dataset.proposalId = proposal.id.toString();
+
+        const header = document.createElement("div");
+        header.className = "proposal-header";
+        const title = document.createElement("h3");
+        title.className = "proposal-title";
+        title.textContent = `Proposal #${proposal.id.toString()}`;
+        const kind = document.createElement("span");
+        kind.className = "kind";
+        kind.textContent = name;
+        header.append(title, kind);
+
+        const detail = document.createElement("p");
+        detail.className = "proposal-detail";
+        detail.textContent = summary;
+        const meta = document.createElement("p");
+        meta.className = "proposal-meta";
+        meta.textContent = `From ${proposal.requester.toText()} · ${proposal.approvals.length} approval${proposal.approvals.length === 1 ? "" : "s"} recorded`;
+        article.append(header, detail, meta);
+
+        if (authenticated) {
+          const controls = document.createElement("div");
+          controls.className = "proposal-actions";
+          const approve = actionButton("Approve", "button-primary", proposal.id, "approve");
+          if (proposal.approvals.some((principal) => principal.toText() === currentPrincipal.toText())) {
+            approve.disabled = true;
+            approve.textContent = "Approved by you";
+            approve.title = "Choose the second identity to complete quorum.";
+          }
+          controls.append(
+            approve,
+            actionButton("Reject", "button-danger", proposal.id, "reject")
+          );
+          article.append(controls);
+        }
+        elements.pending.append(article);
+      }
+    }
+
+    function renderRail(entries) {
+      elements.rail.replaceChildren();
+      if (!entries.length) {
+        const empty = document.createElement("li");
+        empty.className = "empty-state";
+        empty.textContent = "No audit entries yet.";
+        elements.rail.append(empty);
+        return;
+      }
+      for (const entry of [...entries].reverse()) {
+        const item = document.createElement("li");
+        item.className = "rail-entry";
+        item.dataset.auditSeq = entry.seq.toString();
+        const topLine = document.createElement("div");
+        topLine.className = "rail-topline";
+        const sequence = document.createElement("span");
+        sequence.textContent = `Entry #${entry.seq.toString()} · ${entry.substrate}`;
+        const timestamp = document.createElement("time");
+        timestamp.dateTime = new Date(Number(entry.ts / 1000000n)).toISOString();
+        timestamp.textContent = new Date(Number(entry.ts / 1000000n)).toLocaleString();
+        topLine.append(sequence, timestamp);
+        const event = document.createElement("p");
+        event.className = "rail-event";
+        event.textContent = entry.event;
+        const hash = document.createElement("div");
+        hash.className = "rail-hash mono";
+        hash.textContent = `${hashPreview(entry.hash)} · ${entry.actor.toText()}`;
+        item.append(topLine, event, hash);
+        elements.rail.append(item);
+      }
+    }
+
+    async function refresh() {
+      if (!actor || refreshInFlight) return;
+      refreshInFlight = true;
+      elements.refresh.disabled = true;
+      try {
+        const [proposals, entries, head, valid] = await Promise.all([
+          actor.pending_proposals(),
+          actor.audit_tail(12n),
+          actor.chain_head(),
+          actor.verify_chain()
+        ]);
+        renderProposals(proposals);
+        renderRail(entries);
+        elements.chainHead.textContent = hashPreview(head);
+        elements.chainHead.title = head;
+        elements.chainStatus.className = `chain-value ${valid ? "valid" : "invalid"}`;
+        elements.chainStatus.lastElementChild.textContent = valid ? "Verified" : "Mismatch detected";
+        setStatus(authenticated ? "Canister state synchronized." : "Public read-only view. Sign in to review proposals.");
+      } catch (error) {
+        setStatus(`Could not refresh canister state: ${error.message}`, true);
+        elements.chainStatus.className = "chain-value invalid";
+        elements.chainStatus.lastElementChild.textContent = "Unavailable";
+      } finally {
+        refreshInFlight = false;
+        elements.refresh.disabled = false;
+      }
+    }
+
+    async function mutateProposal(id, action, button) {
+      if (!authenticated) {
+        setStatus("Sign in with an approver identity first.", true);
+        return;
+      }
+      button.disabled = true;
+      setStatus(`Submitting ${action} for proposal #${id.toString()}…`);
+      try {
+        const result = await actor[action](id);
+        if ("Err" in result) throw new Error(result.Err);
+        await refresh();
+        setStatus(`Proposal #${id.toString()} ${action}d. Rail updated.`);
+      } catch (error) {
+        button.disabled = false;
+        setStatus(`${action === "approve" ? "Approval" : "Rejection"} failed: ${error.message}`, true);
+      }
+    }
+
+    elements.refresh.addEventListener("click", refresh);
+    elements.logout.addEventListener("click", async () => {
+      elements.logout.disabled = true;
+      try {
+        await endSession();
+      } catch (error) {
+        setStatus(`Sign-out failed: ${error.message}`, true);
+      } finally {
+        elements.logout.disabled = false;
+      }
+    });
+    elements.login.addEventListener("click", async () => {
+      elements.login.disabled = true;
+      setStatus("Opening Internet Identity…");
+      try {
+        await authClient.login({
+          identityProvider,
+          onSuccess: async () => {
+            await activateSession();
+            await refresh();
+            setStatus("Internet Identity connected. Canister state synchronized.");
+          }
+        });
+      } catch (error) {
+        setStatus(`Sign-in failed: ${error.message}`, true);
+      } finally {
+        elements.login.disabled = false;
+      }
+    });
+
+    try {
+      authClient = await AuthClient.create();
+      if (await authClient.isAuthenticated()) {
+        await activateSession();
+      } else {
+        actor = await makeActor(undefined);
+        updateSessionUi();
+      }
+      await refresh();
+    } catch (error) {
+      setStatus(`Dashboard initialization failed: ${error.message}`, true);
+    }
+  </script>
+</body>
+</html>
