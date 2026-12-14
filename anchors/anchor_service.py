@@ -41,7 +41,10 @@ class CandidParser:
                 if text[position:].strip():
                     raise ValueError(f"unexpected Candid output at offset {position}")
                 break
-            self.tokens.append(match.group(match.lastgroup))
+            group = match.lastgroup
+            if group is None:
+                raise ValueError("Candid tokenizer produced no named group")
+            self.tokens.append(match.group(group))
             position = match.end()
         self.position = 0
 

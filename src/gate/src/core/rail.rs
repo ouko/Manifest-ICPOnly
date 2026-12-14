@@ -68,10 +68,10 @@ pub(crate) fn audit_tail(state: &State, n: u64) -> Vec<AuditEntry> {
 }
 
 pub(crate) fn verify_chain(state: &State) -> bool {
-    let mut expected_seq = 1;
     let mut expected_prev_hash = "GENESIS";
 
-    for entry in &state.audit {
+    for (index, entry) in state.audit.iter().enumerate() {
+        let expected_seq = (index + 1) as u64;
         if entry.seq != expected_seq || entry.prev_hash != expected_prev_hash {
             return false;
         }
@@ -86,7 +86,6 @@ pub(crate) fn verify_chain(state: &State) -> bool {
         {
             return false;
         }
-        expected_seq += 1;
         expected_prev_hash = &entry.hash;
     }
 

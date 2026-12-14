@@ -1,20 +1,20 @@
-# SESSION STATE — 2026-12-14 18:37 EAT
+# SESSION STATE — 2026-12-14 20:39 EAT
 ## Goal (one line)
-Build Manifest Gate one verified feature at a time; this session completes only T12.
+Resolve the reported repository quality findings without changing Manifest Gate behavior or introducing credentials.
 ## Done (task IDs + one-line evidence)
-T01–T11 — gate, rail, and dashboard verification remains recorded in 04_TASKS.md.
-T12 — clean `scripts/verify-phase1-invariants.sh` passed 20 host tests and live proofs for all seven invariants; exact agent, execution, audit, quorum, critical-tag, tamper, and signing-seam evidence is in 04_TASKS.md.
-T13/T14/T16 — Candid, platform isolation, and substrate continuity checks remain recorded in 04_TASKS.md.
-T15 — six anchor tests and the live 105-entry valid/corrupt/restored verification remain recorded in 04_TASKS.md.
+T01–T16 — all phase-1 implementation tasks were already checked with evidence in 04_TASKS.md.
+Quality fixes — `core/rail.rs` now uses `enumerate()` instead of the manual `expected_seq` counter; `anchors/anchor_service.py` narrows `match.lastgroup` with an explicit `None` guard before `group()`; `.gitignore` now includes the requested environment/build/IDE patterns; `README.md` documents actual setup/run/test/anchor steps and `.env.example` documents that no environment credentials are required.
+Verification — 20 Rust tests and 6 anchor tests passed; `cargo clippy --lib -- -D warnings`, rustfmt, Python compilation, script syntax, JSON parsing, and the locked release Wasm build passed. Static scans reported `REPOSITORY_BASELINE_OK` and `NO_HARDCODED_CREDENTIAL_ASSIGNMENTS`.
 ## In flight (task ID + precisely where: file, function, what compiles, what doesn't)
-None. The replica and generated `.dfx/`, `target/`, and Python cache artifacts were removed after the passing proof. Two host tests were added for Agent admin denial and exact one-entry-per-successful-update coverage. `scripts/verify-phase1-invariants.sh` performs the clean host/live suite and reuses the T15 Candid parser so named and hashed dfx fields both work. No production behavior changed.
+None. Changes are uncommitted. `USER_GUIDE.md` was created earlier and also remains uncommitted. The running local app was not redeployed or reset during the quality fixes.
 ## Next (the next 1–3 actions, in order)
-All phase-1 tasks are checked. Await user instruction; do not start parked phase-2+ items.
+Await user instruction. If scanner evidence is mandatory beyond the local static checks, provide/run the original scanner or authorize installing pyright.
 ## Blockers / open questions
-No task blocker. The script intentionally expects no already-running local replica. dfx may leave an `icx-proxy` process after `dfx stop`; only processes created by this session are terminated during cleanup.
+The original S105 scanner and pyright are not installed in this environment; their post-fix runs could not be performed. The S105 `token` references are lexer variables, not credentials, so no credential was externalized or rotated. README's documented setup was verified against the running app, not through a separate fresh-clone boot.
 ## Key commands and paths used this session
 Project: `/Users/lukeouko/Desktop/Kimi_Agent_Secure AI Architecture with ICP/manifest-kimi-code`
-Full clean proof: `scripts/verify-phase1-invariants.sh` (starts `dfx --clean`, runs 20 host tests, rustfmt, locked Wasm deploy, live audit/agent checks, and signing-seam grep).
-Direct host check: `CARGO_INCREMENTAL=0 cargo test --manifest-path src/gate/Cargo.toml`; `cargo fmt --manifest-path src/gate/Cargo.toml --check`.
+Rust: `CARGO_INCREMENTAL=0 cargo test --manifest-path src/gate/Cargo.toml`; `cargo clippy --manifest-path src/gate/Cargo.toml --lib -- -D warnings`; `cargo build --target wasm32-unknown-unknown --release -p gate --locked`.
+Python: `python3 -m unittest discover -s anchors -v`; `python3 -m py_compile anchors/anchor_service.py anchors/rail.py anchors/verify_anchors.py`.
+Repository checks: `git diff --check`; JSON validation; required `.gitignore` rules; recursive hardcoded-credential assignment scan.
 ## Uncommitted decisions to record in 05_DECISIONS.md
 None.

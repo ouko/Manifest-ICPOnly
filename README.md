@@ -1,0 +1,66 @@
+# Manifest Gate
+
+A phase-1 Internet Computer control plane for policy-gated actions: registered agents propose, human Admin/Approver principals approve or reject, and execution revalidates quorum, human minimum, time-locks, and payment velocity. Every successful mutation enters a SHA-256 hash-chained audit rail.
+
+**Scope:** the canister and approval dashboard work locally; `execute_effect()` is a stub and performs no real external payment, publication, export, or deletion.
+
+## Requirements
+
+- Rust with the `wasm32-unknown-unknown` target
+- dfx 0.15.1 (the version verified by this repository)
+- Python 3 for anchoring and verification
+- A modern browser with access to the esm.sh CDN
+
+No environment variables or stored application credentials are required; see [.env.example](.env.example).
+
+## Build and run locally
+
+```bash
+rustup target add wasm32-unknown-unknown
+dfx start --clean --background
+dfx deploy internet_identity
+dfx deploy gate --argument "(principal \"$(dfx identity get-principal)\")"
+dfx canister call gate ping
+```
+
+Open the dashboard at `http://$(dfx canister id gate).localhost:4943/`. The `internet_identity` canister provides local passkey login; its development CAPTCHA uses `a`.
+
+Create a pending proposal for the dashboard:
+
+```bash
+dfx canister call gate propose '(record { kind = variant { PublishPackage = record { registry = "npm"; name = "manifest-demo"; version = "1.0.0"; artifact_hash = "abc123"; provenance = null } }; attestation = variant { Audited }; visibility = variant { Public } })'
+```
+
+The default publish policy needs two distinct registered Approver principals. An Admin registers a principal with `dfx canister call gate add_principal '(principal "<principal>", variant { Approver })'`. See [USER_GUIDE.md](USER_GUIDE.md) for complete workflows and operator commands.
+
+Stop the local stack with `dfx stop`.
+
+## Verify
+
+```bash
+CARGO_INCREMENTAL=0 cargo test --manifest-path src/gate/Cargo.toml
+cargo fmt --manifest-path src/gate/Cargo.toml --check
+python3 -m unittest discover -s anchors -v
+dfx build
+```
+
+For the complete clean host/live invariant proof, stop the running replica and run `scripts/verify-phase1-invariants.sh`; this resets local state.
+
+## Anchors
+
+```bash
+python3 anchors/anchor_service.py --storage anchor-data --once
+python3 anchors/verify_anchors.py anchor-data
+```
+
+The service polls read-only `audit_tail`, anchors new entries hourly, and exports weekly. `--once` forces an immediate anchor/export. Local write-once files simulate immutable storage; client-specific S3 Object Lock configuration remains open.
+
+## Documentation and deployment status
+
+- [User guide](USER_GUIDE.md)
+- [Product requirements](01_PRD.md)
+- [Architecture](02_ARCHITECTURE.md)
+- [Task evidence](04_TASKS.md)
+- [Decision log](05_DECISIONS.md)
+
+Deployment is currently local-only phase-1 infrastructure. Production signing, upgrade-safe stable memory, real execution adapters, and multi-substrate standby are intentionally parked; do not present this build as production-ready.
