@@ -136,11 +136,20 @@ class DfxGateway:
         return states
 
 
+def write_execution_result(directory, proposal_id, result):
+    directory.mkdir(parents=True, exist_ok=True)
+    outcome = directory / f"{proposal_id}.json"
+    temporary = outcome.with_suffix(".tmp")
+    temporary.write_text(json.dumps({"proposal_id": proposal_id, "result": result}) + "\n")
+    temporary.replace(outcome)
+
+
 class ExcelAdapter:
-    def __init__(self, gateway, sheet_path=PAYMENTS_PATH, clock=utc_now):
+    def __init__(self, gateway, sheet_path=PAYMENTS_PATH, clock=utc_now, outcome_dir=PROJECT_ROOT / ".verification" / "operator-execution"):
         self.gateway = gateway
         self.sheet_path = Path(sheet_path)
         self.clock = clock
+        self.outcome_dir = Path(outcome_dir)
 
     def load(self):
         workbook = load_workbook(self.sheet_path)
@@ -239,6 +248,7 @@ class ExcelAdapter:
                 result = self.gateway.execute(int(row["proposal_id"]))
             except Exception as error:
                 result = f"Err = {error}"
+            write_execution_result(self.outcome_dir, int(row["proposal_id"]), result)
             if "EFFECT" in result and not re.search(r"\bErr\b", result):
                 self.update(
                     sheet,

@@ -124,3 +124,5 @@ python3 adapter/outcome_dashboard.py \
 ```
 
 Open `http://127.0.0.1:8080`. The page has no approval or execution controls and refreshes every 10 seconds. The service binds only to localhost and never modifies outcome files or invokes canister updates. Refused executions intentionally have no audit entry; the companion keeps the on-chain `Approved` state separate from the off-chain execution failure.
+
+The Excel adapter writes every execution attempt result to `.verification/operator-execution/<proposal-id>.json`, including success, timelock, and velocity responses. Use that directory as `--outcomes-dir` when showing Excel-demo outcomes.

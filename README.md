@@ -66,7 +66,7 @@ python3 adapter/outcome_dashboard.py \
   --outcomes-dir /path/to/.verification/operator-execution
 ```
 
-Open `http://127.0.0.1:8080`. The service binds only to localhost, accepts GET requests, and does not modify outcome files or call canister update methods. Use `--port` to select a different local port. The outcome directory defaults to `.verification/operator-execution`; set it explicitly when running from another workspace.
+Open `http://127.0.0.1:8080`. The service binds only to localhost, accepts GET requests, and does not modify outcome files or call canister update methods. Use `--port` to select a different local port. The outcome directory defaults to `.verification/operator-execution`; set it explicitly when running from another workspace. The Excel adapter records success, timelock, and velocity execution results in this directory.
 
 ## Documentation and deployment status
 
