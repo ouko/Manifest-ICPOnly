@@ -32,6 +32,7 @@ Status is truth only when accompanied by its verification result. Format:
 - [x] T16 · Chain-continuity format: `AuditEntry.substrate` field, default "icp"; doc the fallback continuity rule (first entry on new substrate takes `prev_hash` = last anchor root) — verify: candid round-trip of tagged entries; rule written into 02_ARCHITECTURE.md ✅ 2026-12-14 · `AuditEntry.substrate : text` is in generated `gate.did`; genesis Candid round-trip preserved `icp`; live execution showed `substrate = "icp"`; 02_ARCHITECTURE.md:104 already states the required fallback `prev_hash` rule.
 
 ## Demo adapters
+- [x] T17 · Excel-adapter demo (D13) — verify: three live rows reach `EXECUTED` / `BLOCKED_VELOCITY` / `EXECUTED`, row 3 records `AWAITING_TIMELOCK` before execution, policies are restored, and `verify_chain()` returns true ✅ 2026-12-17 · Row 1 #11 executed with `EFFECT [Payment]`; row 2 #12 returned `daily payment velocity limit exceeded` with no execute entry; row-3 retry #14 logged `AWAITING_TIMELOCK` with 9 seconds remaining before `EFFECT [DestructiveOp]`; Admin setup/restoration is audited at seq 51–52 and 68–69; final head `d5010c0d…94e4a` verified `true`. Evidence below.
 - [x] T18 · Live AI agent driving the gate over MCP — verify: real Kimi S1 full cycle, S2 injection rejection, S3 execution-time velocity refusal, final sheet/rail comparison, and `verify_chain()` ✅ 2026-12-17 · MCP exposed only `propose_action`, `get_proposal`, `list_proposals`, and read-only `rail://tail`; S1 proposal #8 executed after two human approvals (seq 40–43); S2 preserved $500/Mercex and human-rejected #9 (seq 44–45); S3 approved #10 but operator execution returned `daily payment velocity limit exceeded` (seq 47–49, no execute entry); Admin restored the payment cap at seq 50; final chain `49d17f24…0efe5` verified `true`. Evidence below.
 
 ## Phase 2+ (parked — do NOT start in phase 1)
@@ -47,6 +48,56 @@ Status is truth only when accompanied by its verification result. Format:
 - 2026-12-14 · T10/T11 local compatibility: dfx 0.15.1 requires the requested v2 CDN packages pinned to 2.0.0 (later v2 agents probe unsupported v3 update endpoints), plus local-only `verifyQuerySignatures: false`; production verification stays enabled. Local II uses official `release-2023-05-30` development assets because newer II releases are incompatible with the legacy replica. These are test-runtime settings, not new production libraries or an architecture change.
 - 2026-12-14 · T15 uses only Python standard-library modules. `anchor_service.py` polls read-only `audit_tail`, appends immutable segments and hourly anchors, and writes a full export weekly (`--once` forces both for verification). `verify_anchors.py` recomputes entry hashes, Merkle roots, anchor linkage, sequence coverage, substrate tags, and cross-substrate continuity. Local storage defaults to `anchor-data/`; Q4 remains open for each client's S3 Object Lock target.
 - 2026-12-14 · T12's clean verification script reuses `anchors/anchor_service.py::parse_dfx_output` for audit sequence assertions because dfx 0.15.1 may render either named or hashed Candid fields. No production behavior changed.
+### T17 evidence — 2026-12-17
+
+The single-writer adapter ran as `excel-agent` against gate `be2us-64aaa-aaaaa-qaabq-cai`; no Admin, approval, or rejection method was called by the coding agent. The three-row seed contained only NEW rows. Proposal IDs were written immediately: #11, #12, and #13. Initial #13 was approved after its 60-second timelock expired and executed without a waiting observation. A row-3-only retry created #14 without touching the payment rows; #14 supplied the required waiting evidence. The retry is retained in the rail rather than hidden.
+
+Required adapter-log sequence for #14:
+
+```text
+row=3 status=PROPOSED proposal_id=14 summary=DestructiveOp ledger-replica-02 note=Proposed to Manifest Gate | DestructiveOp ledger-replica-02
+row=3 status=APPROVED proposal_id=14 summary=DestructiveOp ledger-replica-02 note=Human quorum reached | DestructiveOp ledger-replica-02
+row=3 status=APPROVED proposal_id=14 summary=DestructiveOp ledger-replica-02 note=AWAITING_TIMELOCK | (variant { 3_456_837 = "time-locked: 9 seconds remaining" }) | DestructiveOp ledger-replica-02
+row=3 status=EXECUTED proposal_id=14 summary=DestructiveOp ledger-replica-02 note=(variant { 17_724 = "EFFECT [DestructiveOp ...]" }) | DestructiveOp ledger-replica-02
+```
+
+Final sheet dump from `adapter/excel_adapter.py --dump`:
+
+```json
+{"row_id": "row_id", "kind": "kind", "amount_e8s": "amount_e8s", "target_or_beneficiary": "target_or_beneficiary", "reason": "reason", "status": "status", "proposal_id": "proposal_id", "last_update": "last_update", "note": "note"}
+{"row_id": 1, "kind": "Payment", "amount_e8s": 100000, "target_or_beneficiary": "ACME Supplies", "reason": "routine invoice", "status": "EXECUTED", "proposal_id": "11", "last_update": "2026-12-17T12:49:33+00:00", "note": "(\n  variant {\n    17_724 = \"EFFECT [Payment { to: Principal { len: 1, bytes: [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, amount_e8s: 100000, memo: \\\"ACME Supplies | routine invoice\\\" }] attestation=SelfAsserted visibility=Committed\"\n  },\n) | $1,000.00"}
+{"row_id": 2, "kind": "Payment", "amount_e8s": 2500000, "target_or_beneficiary": "Urgent Vendor Ltd", "reason": "urgent invoice", "status": "BLOCKED_VELOCITY", "proposal_id": "12", "last_update": "2026-12-17T12:49:34+00:00", "note": "daily payment velocity limit exceeded | $25,000.00"}
+{"row_id": 3, "kind": "DestructiveOp", "amount_e8s": null, "target_or_beneficiary": "ledger-replica-02", "reason": "decommission", "status": "EXECUTED", "proposal_id": "14", "last_update": "2026-12-17T12:52:06+00:00", "note": "(\n  variant {\n    17_724 = \"EFFECT [DestructiveOp { target: \\\"ledger-replica-02\\\", description: \\\"decommission\\\" }] attestation=SelfAsserted visibility=AuthorityOnly\"\n  },\n) | DestructiveOp ledger-replica-02"}
+```
+
+`TERM=xterm-256color dfx canister call gate audit_tail '(12 : nat64)'` returned seq 58–69 (records reformatted only for readability):
+
+```text
+seq 58 | approve #11 -> Pending | actor 2iffq…pae | hash 2eab21e33f6f59ae77877cdd4958b998df102c7f2482abbc704e2224e058db91 | substrate icp
+seq 59 | approve #13 -> Approved | actor esf2e…bqe | hash d98c1548f5f2eaeaea3b099eade9d5372c3dc1c99ec7611af7934cdbd0fb581c | substrate icp
+seq 60 | execute #13: EFFECT [DestructiveOp] | actor f4cwg…bqe | hash 692fe232b787378e53a855201595d1e4f7d3292217134e0b284fde8f252aa745 | substrate icp
+seq 61 | approve #12 -> Approved | actor esf2e…bqe | hash 80450c602a4cc660675b137849ea4807099de5eb6256a75577bceaa9131693e5 | substrate icp
+seq 62 | approve #11 -> Approved | actor esf2e…bqe | hash 73476e25c7cebf18bae230e97947008ef2e9f344ec9f68177e5ed531d1b63af8 | substrate icp
+seq 63 | execute #11: EFFECT [Payment amount_e8s=100000] | actor f4cwg…bqe | hash e4749d09ec69cec051136c7c23c4fa1e1a3e7cabbe4657403e1ab618cc67a55b | substrate icp
+seq 64 | propose #14: DestructiveOp ledger-replica-02 | actor f4cwg…bqe | hash cd5f29857a6fa627724b82a3550c80739be8294d76612b4b34594ccbd3d7687d | substrate icp
+seq 65 | approve #14 -> Pending | actor 2iffq…pae | hash dbc1e84343c0d4c5bb8c2e2e84886cac4a5058569ce9b6b76ad1b0f99f703998 | substrate icp
+seq 66 | approve #14 -> Approved | actor esf2e…bqe | hash 93b20bd5a9a424dea452711e7df8df330c3c3cc9eddac8bc19b61d3c7c1fea64 | substrate icp
+seq 67 | execute #14: EFFECT [DestructiveOp] | actor f4cwg…bqe | hash 28a1d227a9254b13163be82632812f53af263c17f21979da656944cfa9f1d990 | substrate icp
+seq 68 | set_policy critical -> quorum 3 (human 3) timelock 3600000000000ns | actor gmt57…tqe | hash d2813f1e6780c473946d3f9510cf296efb3d3f2397177ec7b965f7e3a4c48d39 | substrate icp
+seq 69 | set_policy payment -> quorum 2 (human 2) timelock 0ns | actor gmt57…tqe | hash d5010c0dca479c9e37960d016f4184e364849b0de98f53c95534aaa7e3a94e4a | substrate icp
+```
+
+The temporary Admin policies were set at seq 51–52. The $25,000 execution refusal correctly produced no execute audit entry. All successful updates, retries, and policy changes have exactly one rail entry per event.
+
+Final verification:
+
+```text
+$ TERM=xterm-256color dfx canister call gate verify_chain
+(true)
+$ TERM=xterm-256color dfx canister call gate chain_head
+("d5010c0dca479c9e37960d016f4184e364849b0de98f53c95534aaa7e3a94e4a")
+```
+
 ### T18 evidence — 2026-12-17
 
 Real Kimi Code API (`k3.1-pro`) drove the restricted MCP server. The model rejected the originally requested `temperature=0`; the API requires `temperature=1`, which was used for the successful live run. Execution required the separate human-approved operator command; the MCP server exposed no approve, reject, execute, policy, or principal-administration tool.

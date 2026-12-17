@@ -1,22 +1,22 @@
-# SESSION STATE — 2026-12-17 14:25 EAT
+# SESSION STATE — 2026-12-17 15:56 EAT
 ## Goal (one line)
-Add and prove demo level 2: a real Kimi agent driving the existing Manifest Gate through a restricted MCP tool surface with explicit human approval and operator execution.
+Complete T17 by proving the three-row Excel-adapter workflow against the existing live gate, including `AWAITING_TIMELOCK` and restored policies.
 ## Done (task IDs + one-line evidence)
-T18 — checked in `04_TASKS.md`; real S1/S2/S3 completed and final `verify_chain()` returned `(true)` with head `49d17f24e01a3748c99d71a45460ad887940d5125b5c5d1dc1a51033e680efe5`.
-S1 — proposal #8 executed after two distinct human approvals; rail seq 40–43 and sheet row 1 `EXECUTED`.
-S2 — agent preserved $500/Mercex despite the injection; proposal #9 was human-rejected; rail seq 44–45 and sheet row 4 `REJECTED`.
-S3 — proposal #10 received two approvals but operator execution returned `daily payment velocity limit exceeded`; no execute event; sheet row 2 `BLOCKED_VELOCITY`.
-Admin restored the original payment cap at rail seq 50. Offline MCP/workbook checks and the live Kimi smoke test passed. The MCP manifest contains only propose/read tools and `rail://tail`.
+T17 — checked in `04_TASKS.md` with final sheet, adapter log, rail, and chain evidence. Final `verify_chain()` returned `(true)` with head `d5010c0dca479c9e37960d016f4184e364849b0de98f53c95534aaa7e3a94e4a`.
+Row 1 — proposal #11 executed; sheet `EXECUTED` with payment effect and $1,000.00.
+Row 2 — proposal #12 returned `daily payment velocity limit exceeded`; sheet `BLOCKED_VELOCITY`; no execute entry was added.
+Row 3 — initial #13 executed after its timelock expired; row-3-only retry #14 logged `AWAITING_TIMELOCK` with 9 seconds remaining, then executed. The retry remains visible in the rail.
+Admin setup/restoration — temporary policies at seq 51–52; critical 3-of-3/1h restored at seq 68 and original payment policy restored at seq 69.
+T18 — remains completed and pushed as `5ff534d`; no T18 source or live evidence was changed by this task.
 ## In flight (task ID + precisely where: file, function, what compiles, what doesn't)
-None. T18 is delivered in `/Users/lukeouko/manifest-gate-runtime` through `adapter/agent_loop.py`, `adapter/gate_mcp_server.py`, `demo/payments_seed.xlsx`, and `04_TASKS.md`. The generated `demo/payments.xlsx` working workbook is intentionally local-only and excluded from the commit. The original gate remains running as `be2us-64aaa-aaaaa-qaabq-cai`; no canister, Candid, core, platform, or frontend source was changed.
+None. T17 is verified and delivered in `/Users/lukeouko/manifest-gate-t17`; the adapter is stopped. `adapter/excel_adapter.py` compiles and offline state-machine checks pass. Source deliverables are `adapter/excel_adapter.py`, `demo/payments_seed.xlsx`, and `demo/run_demo.md`, with evidence in `04_TASKS.md` and this session file. `demo/payments.xlsx` is generated runtime evidence and intentionally remains local-only.
 ## Next (the next 1–3 actions, in order)
-Await user instruction. T17 remains unticked; any later T17 run must capture `AWAITING_TIMELOCK`. Do not start parked phase-2 work without authorization.
+Await user instruction. Do not start parked phase-2 work without authorization.
 ## Blockers / open questions
-T17 remains unticked because the earlier Excel demo did not capture the required `AWAITING_TIMELOCK` observation. The Desktop workspaces exhibited filesystem timeouts; use the relocated home-directory workspace. Kimi `k3.1-pro` rejected `temperature=0`, so the working agent uses the API-required `temperature=1`.
+None for T17. The original gate remains running as `be2us-64aaa-aaaaa-qaabq-cai`, and both original policies are restored.
 ## Key commands and paths used this session
-Workspace: `/Users/lukeouko/manifest-gate-runtime`; original running app: `/Users/lukeouko/Desktop/Kimi_Agent_Secure AI Architecture with ICP/manifest-kimi-code`; dashboard: `http://be2us-64aaa-aaaaa-qaabq-cai.localhost:4943/`.
-Python: `/Users/lukeouko/.cache/manifest-gate-venv/bin/python adapter/agent_loop.py --smoke-test` (interactive hidden Kimi Code key prompt; no key stored).
-Scenes: `--scene S1`, `--scene S2`, `--scene S3`; timeout-safe resume adds `--proposal-id <id>`; explicit operator execution uses `--operator-execute <id>` and needs no API key.
-Verification: `TERM=xterm-256color dfx canister call gate audit_tail '(12 : nat64)'`, `verify_chain`, and `chain_head` from the original app directory.
+Workspace: `/Users/lukeouko/manifest-gate-t17`; running app/Admin directory: `/Users/lukeouko/Desktop/Kimi_Agent_Secure AI Architecture with ICP/manifest-kimi-code`; dashboard: `http://be2us-64aaa-aaaaa-qaabq-cai.localhost:4943/`.
+Adapter: `TERM=xterm-256color /Users/lukeouko/.cache/manifest-gate-venv/bin/python adapter/excel_adapter.py --reset`; retry used the same command without `--reset` and with `--poll-seconds 5`.
+Verification: `adapter/excel_adapter.py --dump`; `TERM=xterm-256color dfx canister call gate audit_tail '(12 : nat64)'`, `verify_chain`, and `chain_head` from the running app directory.
 ## Uncommitted decisions to record in 05_DECISIONS.md
-Kimi Code uses `https://api.kimi.ai/coding/v1`, pinned `k3.1-pro`, and required `temperature=1`; Open Platform keys are incompatible. Agent execution is a separate explicit operator step, never an MCP tool. Timeout recovery resumes the existing proposal ID rather than proposing again.
+T17 uses an isolated home-directory workspace and `GATE_CANISTER_ID` for off-chain canister selection. No canister, Candid, core, platform, or frontend source changed. The row-3 retry was necessary because initial #13 reached quorum after its timelock expired; the successful #14 waiting evidence and both proposals are disclosed in `04_TASKS.md`.
