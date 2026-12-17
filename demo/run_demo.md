@@ -110,3 +110,17 @@ dfx canister call gate set_policy '( "payment", record {
 ```
 
 **All `set_policy` calls remain visible in the rail, including demo setup and restoration. Policy changes are audited too; this is a demo talking point, not a cleanup failure.**
+
+
+## Read-only execution outcome companion
+
+Use the companion to show execution results that are not visible in the approval dashboard. It combines read-only gate queries with operator outcome JSON files and presents plain-language messages such as “Approved, but execution blocked by the daily payment limit. No payment was executed.”
+
+```bash
+GATE_CANISTER_ID=be2us-64aaa-aaaaa-qaabq-cai \
+PYTHONDONTWRITEBYTECODE=1 \
+python3 adapter/outcome_dashboard.py \
+  --outcomes-dir /path/to/.verification/operator-execution
+```
+
+Open `http://127.0.0.1:8080`. The page has no approval or execution controls and refreshes every 10 seconds. The service binds only to localhost and never modifies outcome files or invokes canister updates. Refused executions intentionally have no audit entry; the companion keeps the on-chain `Approved` state separate from the off-chain execution failure.

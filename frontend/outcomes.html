@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manifest Gate — Execution outcomes</title>
+  <style>
+    :root { color-scheme: dark; --page:#102321; --raised:#17302d; --border:#34514c; --text:#edf7f2; --muted:#abc5bd; --accent:#70e4b2; --danger:#ff9c96; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--page); color:var(--text); font:16px/1.6 "Avenir Next","Segoe UI",sans-serif; }
+    header, main { max-width:1100px; margin:auto; padding:24px; }
+    header { display:flex; justify-content:space-between; gap:16px; align-items:center; border-bottom:1px solid var(--border); }
+    h1 { margin:0; font-size:24px; }
+    h2 { font-size:18px; overflow-wrap:anywhere; }
+    button { min-height:44px; padding:8px 16px; border:1px solid var(--border); border-radius:6px; background:var(--raised); color:var(--text); font:inherit; cursor:pointer; }
+    #chain { color:var(--accent); }
+    #error { color:var(--danger); white-space:pre-wrap; }
+    #warnings { color:var(--muted); white-space:pre-wrap; }
+    .proposal { margin:16px 0; padding:20px; border:1px solid var(--border); border-radius:8px; background:var(--raised); }
+    .proposal p { margin:8px 0; }
+    .outcome { font-weight:650; overflow-wrap:anywhere; }
+    .blocked_velocity,.blocked_quorum,.execution_failed { color:var(--danger); }
+    .executed { color:var(--accent); }
+    .muted { color:var(--muted); }
+    @media (max-width:600px) { header { align-items:flex-start; flex-direction:column; } header,main { padding:16px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div><h1>Execution outcomes</h1><div class="muted">Read-only operator results · Manifest Gate</div></div>
+    <button id="refresh" type="button">Refresh</button>
+  </header>
+  <main>
+    <p id="chain" role="status">Checking rail…</p>
+    <p id="error" role="alert"></p>
+    <p id="warnings"></p>
+    <section id="proposals" aria-label="Proposal execution outcomes"></section>
+    <p id="empty" class="muted" hidden>No proposals or operator outcomes are available.</p>
+  </main>
+  <script>
+    function renderProposal(proposal) {
+      const card = document.createElement("article");
+      card.className = "proposal";
+      const title = document.createElement("h2");
+      title.textContent = `#${proposal.id} · ${proposal.summary}`;
+      const state = document.createElement("p");
+      state.textContent = `On-chain state: ${proposal.onchain_status}`;
+      const outcome = document.createElement("p");
+      outcome.className = `outcome ${proposal.outcome_status.toLowerCase()}`;
+      outcome.textContent = proposal.message;
+      card.append(title, state, outcome);
+      return card;
+    }
+
+    async function loadOutcomes() {
+      const error = document.getElementById("error");
+      error.textContent = "";
+      try {
+        const response = await fetch("/api/outcomes", { cache: "no-store" });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Could not load outcomes");
+        document.getElementById("chain").textContent = data.chain_valid ? `Rail verified · ${data.chain_head.slice(0, 12)}…` : "Rail verification failed";
+        const list = document.getElementById("proposals");
+        list.replaceChildren(...data.proposals.map(renderProposal));
+        document.getElementById("empty").hidden = data.proposals.length !== 0;
+        document.getElementById("warnings").textContent = data.warnings.join("\n");
+      } catch (problem) {
+        error.textContent = problem.message;
+      }
+    }
+
+    document.getElementById("refresh").addEventListener("click", loadOutcomes);
+    loadOutcomes();
+    setInterval(loadOutcomes, 10000);
+  </script>
+</body>
+</html>

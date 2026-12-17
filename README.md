@@ -55,6 +55,19 @@ python3 anchors/verify_anchors.py anchor-data
 
 The service polls read-only `audit_tail`, anchors new entries hourly, and exports weekly. `--once` forces an immediate anchor/export. Local write-once files simulate immutable storage; client-specific S3 Object Lock configuration remains open.
 
+## Execution outcome companion
+
+The read-only companion shows on-chain proposal state together with off-chain operator outcomes, including errors that intentionally have no audit entry. Approvals remain in the existing canister dashboard.
+
+```bash
+GATE_CANISTER_ID=be2us-64aaa-aaaaa-qaabq-cai \
+PYTHONDONTWRITEBYTECODE=1 \
+python3 adapter/outcome_dashboard.py \
+  --outcomes-dir /path/to/.verification/operator-execution
+```
+
+Open `http://127.0.0.1:8080`. The service binds only to localhost, accepts GET requests, and does not modify outcome files or call canister update methods. Use `--port` to select a different local port. The outcome directory defaults to `.verification/operator-execution`; set it explicitly when running from another workspace.
+
 ## Documentation and deployment status
 
 - [User guide](USER_GUIDE.md)
