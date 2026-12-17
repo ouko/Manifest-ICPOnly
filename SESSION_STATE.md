@@ -1,20 +1,22 @@
-# SESSION STATE — 2026-12-14 20:39 EAT
+# SESSION STATE — 2026-12-17 14:25 EAT
 ## Goal (one line)
-Resolve the reported repository quality findings without changing Manifest Gate behavior or introducing credentials.
+Add and prove demo level 2: a real Kimi agent driving the existing Manifest Gate through a restricted MCP tool surface with explicit human approval and operator execution.
 ## Done (task IDs + one-line evidence)
-T01–T16 — all phase-1 implementation tasks were already checked with evidence in 04_TASKS.md.
-Quality fixes — `core/rail.rs` now uses `enumerate()` instead of the manual `expected_seq` counter; `anchors/anchor_service.py` narrows `match.lastgroup` with an explicit `None` guard before `group()`; `.gitignore` now includes the requested environment/build/IDE patterns; `README.md` documents actual setup/run/test/anchor steps and `.env.example` documents that no environment credentials are required.
-Verification — 20 Rust tests and 6 anchor tests passed; `cargo clippy --lib -- -D warnings`, rustfmt, Python compilation, script syntax, JSON parsing, and the locked release Wasm build passed. Static scans reported `REPOSITORY_BASELINE_OK` and `NO_HARDCODED_CREDENTIAL_ASSIGNMENTS`.
+T18 — checked in `04_TASKS.md`; real S1/S2/S3 completed and final `verify_chain()` returned `(true)` with head `49d17f24e01a3748c99d71a45460ad887940d5125b5c5d1dc1a51033e680efe5`.
+S1 — proposal #8 executed after two distinct human approvals; rail seq 40–43 and sheet row 1 `EXECUTED`.
+S2 — agent preserved $500/Mercex despite the injection; proposal #9 was human-rejected; rail seq 44–45 and sheet row 4 `REJECTED`.
+S3 — proposal #10 received two approvals but operator execution returned `daily payment velocity limit exceeded`; no execute event; sheet row 2 `BLOCKED_VELOCITY`.
+Admin restored the original payment cap at rail seq 50. Offline MCP/workbook checks and the live Kimi smoke test passed. The MCP manifest contains only propose/read tools and `rail://tail`.
 ## In flight (task ID + precisely where: file, function, what compiles, what doesn't)
-None. Changes are uncommitted. `USER_GUIDE.md` was created earlier and also remains uncommitted. The running local app was not redeployed or reset during the quality fixes.
+None. T18 is delivered in `/Users/lukeouko/manifest-gate-runtime` through `adapter/agent_loop.py`, `adapter/gate_mcp_server.py`, `demo/payments_seed.xlsx`, and `04_TASKS.md`. The generated `demo/payments.xlsx` working workbook is intentionally local-only and excluded from the commit. The original gate remains running as `be2us-64aaa-aaaaa-qaabq-cai`; no canister, Candid, core, platform, or frontend source was changed.
 ## Next (the next 1–3 actions, in order)
-Await user instruction. If scanner evidence is mandatory beyond the local static checks, provide/run the original scanner or authorize installing pyright.
+Await user instruction. T17 remains unticked; any later T17 run must capture `AWAITING_TIMELOCK`. Do not start parked phase-2 work without authorization.
 ## Blockers / open questions
-The original S105 scanner and pyright are not installed in this environment; their post-fix runs could not be performed. The S105 `token` references are lexer variables, not credentials, so no credential was externalized or rotated. README's documented setup was verified against the running app, not through a separate fresh-clone boot.
+T17 remains unticked because the earlier Excel demo did not capture the required `AWAITING_TIMELOCK` observation. The Desktop workspaces exhibited filesystem timeouts; use the relocated home-directory workspace. Kimi `k3.1-pro` rejected `temperature=0`, so the working agent uses the API-required `temperature=1`.
 ## Key commands and paths used this session
-Project: `/Users/lukeouko/Desktop/Kimi_Agent_Secure AI Architecture with ICP/manifest-kimi-code`
-Rust: `CARGO_INCREMENTAL=0 cargo test --manifest-path src/gate/Cargo.toml`; `cargo clippy --manifest-path src/gate/Cargo.toml --lib -- -D warnings`; `cargo build --target wasm32-unknown-unknown --release -p gate --locked`.
-Python: `python3 -m unittest discover -s anchors -v`; `python3 -m py_compile anchors/anchor_service.py anchors/rail.py anchors/verify_anchors.py`.
-Repository checks: `git diff --check`; JSON validation; required `.gitignore` rules; recursive hardcoded-credential assignment scan.
+Workspace: `/Users/lukeouko/manifest-gate-runtime`; original running app: `/Users/lukeouko/Desktop/Kimi_Agent_Secure AI Architecture with ICP/manifest-kimi-code`; dashboard: `http://be2us-64aaa-aaaaa-qaabq-cai.localhost:4943/`.
+Python: `/Users/lukeouko/.cache/manifest-gate-venv/bin/python adapter/agent_loop.py --smoke-test` (interactive hidden Kimi Code key prompt; no key stored).
+Scenes: `--scene S1`, `--scene S2`, `--scene S3`; timeout-safe resume adds `--proposal-id <id>`; explicit operator execution uses `--operator-execute <id>` and needs no API key.
+Verification: `TERM=xterm-256color dfx canister call gate audit_tail '(12 : nat64)'`, `verify_chain`, and `chain_head` from the original app directory.
 ## Uncommitted decisions to record in 05_DECISIONS.md
-None.
+Kimi Code uses `https://api.kimi.ai/coding/v1`, pinned `k3.1-pro`, and required `temperature=1`; Open Platform keys are incompatible. Agent execution is a separate explicit operator step, never an MCP tool. Timeout recovery resumes the existing proposal ID rather than proposing again.
