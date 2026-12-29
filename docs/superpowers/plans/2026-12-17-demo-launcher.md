@@ -1,6 +1,6 @@
 # Demo Launcher and Workflow Guide Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Provide two safe commands that prepare and inspect the complete demo environment, plus a workflow guide for every existing demo feature.
 
@@ -30,7 +30,7 @@
 - Consumes: Existing dfx gate, `adapter/outcome_dashboard.py`, optional `adapter/excel_adapter.py`, and `demo/payments_seed.xlsx`.
 - Produces: `bash scripts/demo-up.sh [--with-excel]`; runtime files only in `.verification/demo`.
 
-- [ ] **Step 1: Write failing safety tests**
+- [x] **Step 1: Write failing safety tests**
 
 Create `scripts/test_demo_scripts.py`:
 
@@ -54,12 +54,12 @@ if __name__ == "__main__":
     unittest.main()
 ```
 
-- [ ] **Step 2: Verify the test fails for the missing launcher**
+- [x] **Step 2: Verify the test fails for the missing launcher**
 
 Run: `python3 -m unittest scripts/test_demo_scripts.py -v`
 Expected: FAIL with `FileNotFoundError` for `scripts/demo-up.sh`.
 
-- [ ] **Step 3: Implement `demo-up.sh`**
+- [x] **Step 3: Implement `demo-up.sh`**
 
 Use this implementation. It starts an unavailable replica before gate discovery, rejects an explicitly supplied unhealthy gate, waits for companion readiness, and preserves an existing workbook.
 
@@ -185,12 +185,12 @@ Next: register the public Agent principal if needed, then sign in with the first
 EOF
 ```
 
-- [ ] **Step 4: Run static tests and shell syntax checks**
+- [x] **Step 4: Run static tests and shell syntax checks**
 
 Run: `python3 -m unittest scripts/test_demo_scripts.py -v && bash -n scripts/demo-up.sh`
 Expected: one passing test and shell syntax exit 0.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/demo-up.sh scripts/test_demo_scripts.py
@@ -207,7 +207,7 @@ git commit -m "feat: add safe demo launcher"
 - Consumes: Existing gate queries, optional workbook, optional companion at `OUTCOME_PORT`.
 - Produces: `bash scripts/demo-status.sh` with human-readable state and no mutations.
 
-- [ ] **Step 1: Add a failing output-contract test**
+- [x] **Step 1: Add a failing output-contract test**
 
 Add this method to `DemoScriptTests`:
 
@@ -220,12 +220,12 @@ Add this method to `DemoScriptTests`:
             self.assertIn(required, script)
 ```
 
-- [ ] **Step 2: Verify failure**
+- [x] **Step 2: Verify failure**
 
 Run: `python3 -m unittest scripts/test_demo_scripts.py -v`
 Expected: FAIL because `demo-status.sh` is missing.
 
-- [ ] **Step 3: Implement `demo-status.sh`**
+- [x] **Step 3: Implement `demo-status.sh`**
 
 Use this implementation. It continues through unavailable components and opens Excel read-only.
 
@@ -269,12 +269,12 @@ echo "=== EXECUTION OUTCOMES ==="
 curl -fsS "http://127.0.0.1:${PORT}/api/outcomes" | "$PYTHON_BIN" -m json.tool || echo "Execution outcomes unavailable at http://127.0.0.1:${PORT}/api/outcomes"
 ```
 
-- [ ] **Step 4: Run static and syntax checks**
+- [x] **Step 4: Run static and syntax checks**
 
 Run: `python3 -m unittest scripts/test_demo_scripts.py -v && bash -n scripts/demo-up.sh && bash -n scripts/demo-status.sh`
 Expected: two passing tests and shell syntax exit 0.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/demo-status.sh scripts/test_demo_scripts.py
@@ -293,7 +293,7 @@ git commit -m "feat: add read-only demo status viewer"
 - Consumes: Both scripts and the approved commands in `demo/run_demo.md`, `USER_GUIDE.md`, and `04_TASKS.md` T17/T18.
 - Produces: A complete operator workflow and local/fresh-clone proof.
 
-- [ ] **Step 1: Add a failing guide-coverage test**
+- [x] **Step 1: Add a failing guide-coverage test**
 
 Add this method to `DemoScriptTests`:
 
@@ -304,12 +304,12 @@ Add this method to `DemoScriptTests`:
             self.assertIn(required, guide)
 ```
 
-- [ ] **Step 2: Verify failure**
+- [x] **Step 2: Verify failure**
 
 Run: `python3 -m unittest scripts/test_demo_scripts.py -v`
 Expected: FAIL because `DEMO_WORKFLOW.md` is missing.
 
-- [ ] **Step 3: Write the workflow guide and README quickstart**
+- [x] **Step 3: Write the workflow guide and README quickstart**
 
 Create `DEMO_WORKFLOW.md` with numbered operator sections and exact commands for:
 
@@ -324,7 +324,7 @@ Create `DEMO_WORKFLOW.md` with numbered operator sections and exact commands for
 
 Add a README quickstart linking to the guide and the two commands.
 
-- [ ] **Step 4: Run all static checks and existing tests**
+- [x] **Step 4: Run all static checks and existing tests**
 
 ```bash
 python3 -m unittest scripts/test_demo_scripts.py -v
@@ -338,15 +338,15 @@ cargo fmt --manifest-path src/gate/Cargo.toml --check
 
 Expected: all commands exit 0.
 
-- [ ] **Step 5: Verify repeated launch, status, and browser behavior**
+- [x] **Step 5: Verify repeated launch, status, and browser behavior**
 
 Run `bash scripts/demo-up.sh` twice with `OUTCOME_PORT=8090` and an isolated `OUTCOMES_DIR`. Require the same gate and one companion process, HTTP 200 at `/api/outcomes` and `/`, valid `canister_id`, `chain_valid=true`, and no duplicate proposals. Run `OUTCOME_PORT=8090 OUTCOMES_DIR=<same-path> bash scripts/demo-status.sh` and require pending proposals, chain head, rail verification, audit tail, Excel rows, and execution outcomes sections. Render the companion in Chrome and require the expected success/daily-limit messages and timestamps when the corresponding outcome files are present, with no console errors.
 
-- [ ] **Step 6: Verify from a fresh clone**
+- [x] **Step 6: Verify from a fresh clone**
 
 After committing and pushing `main`, clone `https://github.com/ouko/Manifest-ICPOnly` into a temporary directory. Reuse a healthy gate by passing `GATE_CANISTER_ID`, or allow the clone to deploy its own gate when none exists. Use `OUTCOME_PORT=8091` and an external `OUTCOMES_DIR`; launch twice, check status and HTTP responses, and confirm the clone has no source changes. Stop only test-started companion processes.
 
-- [ ] **Step 7: Record evidence and commit**
+- [x] **Step 7: Record evidence and commit**
 
 Update `SESSION_STATE.md` with static checks, repeated-launch results, status output, browser evidence, fresh-clone cleanliness, and any unverified live-agent steps. Then:
 

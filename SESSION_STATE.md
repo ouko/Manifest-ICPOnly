@@ -1,24 +1,54 @@
-# SESSION STATE — 2026-12-17 17:28 EAT
+# SESSION STATE — 2026-12-29 EAT
+
 ## Goal (one line)
-Add a read-only off-chain API and companion dashboard for clear execution outcomes, then prove the pushed result from a fresh clone without changing canister or audit behavior.
+
+Provide a one-command local demo launcher, a read-only evidence viewer, and a complete workflow for every phase-1 and demo-adapter feature, then verify and publish the result.
+
 ## Done (task IDs + one-line evidence)
-T17 and T18 — previously completed and pushed; no canister, Candid, core, platform, existing approval-dashboard, or audit code changed for this feature.
-Design and plan — approved spec at `docs/superpowers/specs/2026-12-17-execution-outcome-dashboard-design.md`; implementation plan at `docs/superpowers/plans/2026-12-17-execution-outcome-dashboard.md`.
-Implementation — added `adapter/outcome_dashboard.py`, `adapter/test_outcome_dashboard.py`, `frontend/outcomes.html`, and startup documentation in `README.md` and `demo/run_demo.md`.
-Baseline — 20 Rust tests and 6 anchor tests passed before implementation.
-Feature verification — 8 unit/API tests pass; live `/api/outcomes` returns #10 `BLOCKED_VELOCITY` with the daily-limit message and #8 `EXECUTED`; `/` returns 200 HTML and POST returns 405.
-Browser verification — headless Chrome rendered the daily-limit and success messages with rail verification and no console errors detected. Live chain head is `d5010c0dca479c9e37960d016f4184e364849b0de98f53c95534aaa7e3a94e4a`, verified true.
-Fresh-clone verification — cloned pushed commit `cdc67e31d05039caf117bcc49187d493829ebc77` from `feature/execution-outcomes` into `/Users/lukeouko/.cache/manifest-outcome-fresh-clone`; API and HTML returned the expected #10/#8 outcomes and POST 405; Chrome rendered both messages with no console errors; the clone stayed clean and all source/outcome hashes were unchanged.
-Excel outcome recording — `adapter/excel_adapter.py` now atomically records every execution attempt in the shared operator-result format; three regression tests cover success, timelock, and velocity. Verified #12 was backfilled from its `BLOCKED_VELOCITY` sheet state and now displays the daily-limit warning in current and fresh-clone browsers. Fresh clone `4007c29a67ecea7187b0e89ba1d363b51c6bd19a` passed all 11 feature tests, API/browser checks, and unchanged-hash checks.
-## In flight (task ID + precisely where: file, function, what compiles, what doesn't)
-None. Execution-outcome feature and fresh-clone verification are complete and merged into `main` in `/Users/lukeouko/manifest-gate-t17`. The companion remains available at `http://127.0.0.1:8080`; the fresh-clone test server is stopped.
+
+- Demo design and plan — reviewed and updated at `docs/superpowers/specs/2026-12-17-demo-launcher-design.md` and `docs/superpowers/plans/2026-12-17-demo-launcher.md`; committed before implementation.
+- `scripts/demo-up.sh` — idempotently starts an unavailable replica, deploys or reuses a healthy gate, creates the `excel-agent` identity, starts the read-only outcome companion, and optionally starts one Excel adapter. It normalizes `TERM` and Cargo's non-interactive `PATH`, checks readiness, rejects an unavailable explicit gate, and never performs Admin or approval actions.
+- `scripts/demo-status.sh` — prints the selected canister, pending proposals, chain head, rail verification, 12-entry audit tail, Excel rows, and execution outcomes without modifying them.
+- `DEMO_WORKFLOW.md` and README quickstart — cover first-time identities, two-human approval and rejection, Agent restrictions, Excel success/velocity/timelock states, all three live Kimi MCP scenes, prompt-injection resistance, rail and anchor verification, disposable-copy corruption evidence, outcome timestamps, policy restoration, and cleanup.
+- Demo data — `--with-excel` preserves `demo/payments.xlsx` and creates an isolated `demo/payments_mcp.xlsx` containing the three base rows plus the Mercex prompt-injection row. Both working workbooks are ignored runtime files; the tracked three-row seed is unchanged.
+- Baseline and final suites — 20 Rust tests, 13 existing adapter/outcome tests, 6 anchor tests, and 6 demo script/documentation tests passed; `cargo fmt --check`, `bash -n` for both scripts, and the release canister build during deployment passed.
+- Live first-run verification — with the replica initially stopped, the launcher deployed Internet Identity and gate `b77ix-eeaaa-aaaaa-qaada-cai`, created the public Agent principal, and started a healthy companion at `http://127.0.0.1:8090/`.
+- Idempotency — repeated base and Excel launches retained the same companion PID `32864`, Excel PID `33409`, and chain head `b53c2ee22bc9fefd10a5825d43718ef7f902ac652eaf18d53dbe8f21b9b114aa`; no proposals or duplicate services were created.
+- Recovery and safety — the launcher restarted a deliberately stopped replica while `GATE_CANISTER_ID` was set and reused the same gate; explicit unavailable ID `aaaaa-aa` was rejected without selecting another gate.
+- Status/API/browser — status returned every required section and `verify_chain = (true)`; outcome GET returned 200 with the selected canister and `chain_valid=true`; POST returned 405. Headless Chrome rendered `Rail verified` with no JavaScript console errors.
+- Anchor workflow — a live one-entry anchor/export verified with `OK entries=1 anchors=1`; existing corruption and restoration unit tests remained green.
+- Fresh-clone GitHub verification — `/tmp/manifest-demo-fresh.YWR9p4` at commit `40e2bb1ce2131f811f9662bc44cb879cbe60c096` reused the healthy gate on port 8091, retained PID `34921` and the same chain head across two launches, passed status/API/browser checks, and stayed clean. Its test companion was stopped.
+- GitHub — implementation and workflow commits through `40e2bb1` were pushed to `https://github.com/ouko/Manifest-ICPOnly` `main`.
+
+## In flight (task ID + precisely where)
+
+None. The launcher, status viewer, workflow guide, and verification are complete. The pre-existing uncommitted timestamp work in `adapter/outcome_dashboard.py`, `adapter/test_outcome_dashboard.py`, `demo/run_demo.md`, and `frontend/outcomes.html` remains preserved and was not overwritten.
+
 ## Next (the next 1–3 actions, in order)
-Await user instruction. Do not start parked phase-2 work without authorization.
+
+1. The human Admin follows `DEMO_WORKFLOW.md` sections 2–3 to register two Approvers and the public `excel-agent` principal on gate `b77ix-eeaaa-aaaaa-qaada-cai`.
+2. Run `bash scripts/demo-up.sh --with-excel` and present the Excel and MCP scenes, using two distinct human Approvers and the separate operator execution command.
+3. Restore the policies and stop launcher-started services using workflow sections 9–10.
+
 ## Blockers / open questions
-No technical blockers or open requirements remain. Integration into `main` is complete; merged-result tests passed.
+
+No launcher blockers. The live Kimi scenes and browser-based two-human approvals were not rerun in this session because they require the operator's hidden Kimi API key and human Internet Identity decisions; their prior live evidence remains in `04_TASKS.md` T17/T18, and the exact rerun workflow is documented. During verification, dfx 0.15.1 `stop` returned without terminating its replica/proxy on this Mac; the test-owned processes were stopped explicitly before the successful stopped-replica recovery test.
+
 ## Key commands and paths used this session
-Worktree: `/Users/lukeouko/manifest-gate-outcome`; original running app: `/Users/lukeouko/Desktop/Kimi_Agent_Secure AI Architecture with ICP/manifest-kimi-code`; approval dashboard: `http://be2us-64aaa-aaaaa-qaabq-cai.localhost:4943/`; outcome companion: `http://127.0.0.1:8080`.
-Tests: `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest adapter/test_outcome_dashboard.py -v`; baseline Rust used `PATH=/Users/lukeouko/.cargo/bin:$PATH CARGO_INCREMENTAL=0 cargo test --manifest-path src/gate/Cargo.toml`.
-Service: `GATE_CANISTER_ID=be2us-64aaa-aaaaa-qaabq-cai PYTHONDONTWRITEBYTECODE=1 python3 adapter/outcome_dashboard.py --outcomes-dir /Users/lukeouko/manifest-gate-runtime/.verification/operator-execution`.
-## Uncommitted decisions to record in 05_DECISIONS.md
-The companion is a separate loopback-only, standard-library service, not a canister-dashboard modification. On-chain state and off-chain execution outcome remain separate; raw Candid is excluded from the primary UI. No dependencies were added. The Excel adapter now writes operator outcomes atomically; the companion itself remains read-only. Verified #12 was backfilled from the existing demo evidence without changing the canister or workbook.
+
+```bash
+cd /Users/lukeouko/manifest-gate-t17
+bash scripts/demo-up.sh
+bash scripts/demo-up.sh --with-excel
+bash scripts/demo-status.sh
+
+OUTCOME_PORT=8090 OUTCOMES_DIR=/tmp/manifest-demo-t17-outcomes bash scripts/demo-up.sh
+GATE_CANISTER_ID=b77ix-eeaaa-aaaaa-qaada-cai OUTCOME_PORT=8090 OUTCOMES_DIR=/tmp/manifest-demo-t17-outcomes bash scripts/demo-status.sh
+
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest scripts/test_demo_scripts.py adapter/test_excel_adapter.py adapter/test_outcome_dashboard.py -v
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s anchors -v
+PATH=/Users/lukeouko/.cargo/bin:$PATH CARGO_INCREMENTAL=0 cargo test --manifest-path src/gate/Cargo.toml
+PATH=/Users/lukeouko/.cargo/bin:$PATH cargo fmt --manifest-path src/gate/Cargo.toml --check
+```
+
+Runtime: local replica and gate `b77ix-eeaaa-aaaaa-qaada-cai` are running; the main outcome companion remains on port 8090 and the Excel adapter remains recorded in `.verification/demo/excel.pid`. The fresh-clone companion on 8091 is stopped. Runtime logs, PID files, screenshots, and anchors are under `.verification/demo`.
