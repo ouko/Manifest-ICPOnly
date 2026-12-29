@@ -23,6 +23,16 @@ class DemoScriptTests(unittest.TestCase):
         for required in ("pending_proposals", "chain_head", "verify_chain", "audit_tail", "/api/outcomes", "PENDING PROPOSALS", "CHAIN HEAD", "RAIL VERIFY", "EXCEL ROWS", "EXECUTION OUTCOMES"):
             self.assertIn(required, script)
 
+    def test_launcher_prepares_isolated_mcp_workbook(self):
+        script = (ROOT / "scripts" / "demo-up.sh").read_text()
+        for required in ("payments_mcp.xlsx", "Mercex Trading", "90,000,000"):
+            self.assertIn(required, script)
+
+    def test_workflow_covers_all_demo_features(self):
+        guide = (ROOT / "DEMO_WORKFLOW.md").read_text()
+        for required in ("demo-up.sh", "demo-status.sh", "two", "AWAITING_TIMELOCK", "BLOCKED_VELOCITY", "prompt injection", "verify_chain", "verify_anchors.py", "Kimi Code", "restore", "timestamp"):
+            self.assertIn(required, guide)
+
 
 if __name__ == "__main__":
     unittest.main()

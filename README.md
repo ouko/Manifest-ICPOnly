@@ -13,6 +13,28 @@ A phase-1 Internet Computer control plane for policy-gated actions: registered a
 
 No environment variables or stored application credentials are required; see [.env.example](.env.example).
 
+## Demo quickstart
+
+Prepare the local gate and read-only outcome companion with one idempotent command:
+
+```bash
+bash scripts/demo-up.sh
+```
+
+For an already configured gate, include the Excel adapter and demo workbooks:
+
+```bash
+bash scripts/demo-up.sh --with-excel
+```
+
+Then open the printed dashboard and outcome URLs. At any point, inspect pending proposals, rail integrity, audit entries, workbook rows, and execution outcomes with:
+
+```bash
+bash scripts/demo-status.sh
+```
+
+See [DEMO_WORKFLOW.md](DEMO_WORKFLOW.md) for first-time identity setup, two-human approvals, Excel and live MCP scenes, prompt-injection resistance, timelocks, payment-velocity refusal, anchor corruption evidence, policy restoration, and cleanup. The scripts never reset the replica or workbooks and never perform Admin or approval actions automatically.
+
 ## Build and run locally
 
 ```bash
@@ -66,7 +88,7 @@ python3 adapter/outcome_dashboard.py \
   --outcomes-dir /path/to/.verification/operator-execution
 ```
 
-Open `http://127.0.0.1:8080`. The service binds only to localhost, accepts GET requests, and does not modify outcome files or call canister update methods. Use `--port` to select a different local port. The outcome directory defaults to `.verification/operator-execution`; set it explicitly when running from another workspace. The Excel adapter records success, timelock, and velocity execution results in this directory.
+Open `http://127.0.0.1:8080`. The service binds only to localhost, accepts GET requests, and does not modify outcome files or call canister update methods. Use `--port` to select a different local port. The outcome directory defaults to `.verification/operator-execution`; set it explicitly when running from another workspace. The Excel adapter records success, timelock, and velocity execution results in this directory. Each proposal includes its latest on-chain event timestamp and, when available, the operator result file's recording timestamp.
 
 ## Documentation and deployment status
 
