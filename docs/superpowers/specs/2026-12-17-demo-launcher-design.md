@@ -15,7 +15,7 @@ Provide two commands that prepare the complete local demo environment and expose
 
 `demo-up.sh` will:
 
-1. Check dfx, Python 3, curl, and a writable `.verification/demo` runtime directory. Check openpyxl when the Excel adapter or workbook status output is requested, and normalize the non-interactive `TERM` value before invoking dfx.
+1. Check dfx, Rust/Cargo, Python 3, curl, and a writable `.verification/demo` runtime directory. Check openpyxl when the Excel adapter or workbook status output is requested, and normalize the non-interactive `TERM` value before invoking dfx.
 2. Reuse `GATE_CANISTER_ID` when supplied or the current workspace's gate ID otherwise. It will reuse a healthy existing gate and never create a second control plane by default.
 3. Probe the local replica independently of canister discovery and start dfx without `--clean` whenever the replica is unavailable, including when `GATE_CANISTER_ID` is already set. After startup, reuse the selected gate only if its read-only health checks succeed. If no usable gate is selected, deploy the current workspace's Internet Identity and gate using an explicitly selected Admin identity; if an explicitly supplied gate remains unavailable, stop with a clear error instead of silently selecting another control plane. Deployment is limited to the current workspace.
 4. Create the `excel-agent` dfx identity when absent and print its public principal. The script will print, but never execute, any required Admin registration or policy command.

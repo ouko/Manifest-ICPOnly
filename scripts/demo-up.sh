@@ -16,7 +16,11 @@ PYTHON_BIN="${PYTHON_BIN:-python3}"
 RUNTIME="$ROOT/.verification/demo"
 mkdir -p "$RUNTIME" "$OUTCOMES_DIR"
 
-for command in dfx curl; do
+if [[ -x "$HOME/.cargo/bin/cargo" ]]; then
+  export PATH="$HOME/.cargo/bin:$PATH"
+fi
+
+for command in dfx curl cargo; do
   command -v "$command" >/dev/null || { echo "Missing prerequisite: $command" >&2; exit 1; }
 done
 command -v "$PYTHON_BIN" >/dev/null || { echo "Missing Python interpreter: $PYTHON_BIN" >&2; exit 1; }

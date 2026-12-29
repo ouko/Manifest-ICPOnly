@@ -17,3 +17,5 @@ build/
 .idea/
 coverage/
 *.log
+demo/payments.xlsx
+demo/payments_mcp.xlsx

@@ -23,6 +23,11 @@ class DemoScriptTests(unittest.TestCase):
         for required in ("pending_proposals", "chain_head", "verify_chain", "audit_tail", "/api/outcomes", "PENDING PROPOSALS", "CHAIN HEAD", "RAIL VERIFY", "EXCEL ROWS", "EXECUTION OUTCOMES"):
             self.assertIn(required, script)
 
+    def test_launcher_checks_rust_toolchain(self):
+        script = (ROOT / "scripts" / "demo-up.sh").read_text()
+        self.assertIn(".cargo/bin", script)
+        self.assertIn("for command in dfx curl cargo", script)
+
     def test_launcher_prepares_isolated_mcp_workbook(self):
         script = (ROOT / "scripts" / "demo-up.sh").read_text()
         for required in ("payments_mcp.xlsx", "Mercex Trading", "90,000,000"):
