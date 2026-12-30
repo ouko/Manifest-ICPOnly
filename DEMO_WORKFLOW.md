@@ -32,12 +32,13 @@ The launcher prints the canister ID and URLs. Preserve the ID for this terminal:
 
 ```bash
 export GATE_CANISTER_ID=<printed-canister-id>
+export INTERNET_IDENTITY_CANISTER_ID=<printed-internet-identity-canister-id>
 export TERM=xterm-256color
 ```
 
 Open:
 
-- Approval dashboard: `http://<canister-id>.localhost:4943/`
+- Approval dashboard: `http://<canister-id>.localhost:4943/?ii=<internet-identity-canister-id>`
 - Read-only execution outcomes: `http://127.0.0.1:8080/`
 
 Inspect all current evidence at any time:
@@ -65,6 +66,8 @@ bash scripts/demo-status.sh
 An existing configured gate can use the two registered Approvers in `USER_GUIDE.md`. For a newly deployed gate, create two distinct local Internet Identity accounts through the dashboard sign-in flow. The development CAPTCHA response is `a`. Copy the application principal displayed after each sign-in.
 
 An Internet Identity number and a gate principal are different identifiers. The two accounts must produce two different principals.
+
+Use the launcher-printed dashboard URL with its `ii` query parameter so both accounts come from this workspace's Internet Identity. If approval returns `agents/auditors cannot approve`, copy the exact principal displayed at the top of the dashboard and register it as an `Approver` below. The same rejection covers an unregistered signed-in principal. Never register the `excel-agent` principal as an Approver.
 
 Using the dfx identity that initialized the gate, the **human Admin** registers each principal:
 
@@ -378,4 +381,5 @@ Do not stop it when another workspace is still using the same replica.
 - **No new Excel proposals:** inspect the workbook with `demo-status.sh`; terminal rows are not proposed again. Use the archive-and-seed steps in section 5.
 - **MCP row missing:** run `bash scripts/demo-up.sh --with-excel` to create the isolated MCP workbook without changing the Excel demo workbook.
 - **Missing Python packages:** install `openpyxl` for Excel and `openai`, `mcp`, and `openpyxl` for the live MCP scenes in the Python environment used for the demo.
+- **Approval failed with `agents/auditors cannot approve`:** use the launcher-printed `ii` URL, copy the exact principal displayed after sign-in, and register that principal as an `Approver` in section 2. An Agent identity cannot be used for human approval.
 - **Dashboard has no registered Approver:** sign in, copy the displayed principal, and complete section 2 as the human Admin.

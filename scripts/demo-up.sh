@@ -64,6 +64,12 @@ if [[ -z "$CANISTER" ]]; then
 fi
 [[ "$(dfx canister call "$CANISTER" verify_chain)" == "(true)" ]] || { echo "Gate $CANISTER failed verify_chain" >&2; exit 1; }
 export GATE_CANISTER_ID="$CANISTER"
+II_CANISTER="$(dfx canister id internet_identity 2>/dev/null || true)"
+if [[ -z "$II_CANISTER" ]]; then
+  dfx deploy internet_identity
+  II_CANISTER="$(dfx canister id internet_identity)"
+fi
+export INTERNET_IDENTITY_CANISTER_ID="$II_CANISTER"
 
 if ! dfx identity get-principal --identity excel-agent >/dev/null 2>&1; then
   dfx identity new excel-agent
@@ -131,7 +137,8 @@ fi
 
 cat <<EOF
 Gate: $CANISTER
-Approval dashboard: http://${CANISTER}.localhost:4943/
+Internet Identity: $II_CANISTER
+Approval dashboard: http://${CANISTER}.localhost:4943/?ii=${II_CANISTER}
 Outcome companion: http://127.0.0.1:${OUTCOME_PORT}/
 Outcomes directory: $OUTCOMES_DIR
 Logs and PID files: $RUNTIME

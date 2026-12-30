@@ -33,6 +33,16 @@ class DemoScriptTests(unittest.TestCase):
         for required in ("payments_mcp.xlsx", "Mercex Trading", "90,000,000"):
             self.assertIn(required, script)
 
+    def test_launcher_prints_selected_internet_identity(self):
+        script = (ROOT / "scripts" / "demo-up.sh").read_text()
+        self.assertIn('II_CANISTER="$(dfx canister id internet_identity', script)
+        self.assertIn('Approval dashboard: http://${CANISTER}.localhost:4943/?ii=${II_CANISTER}', script)
+
+    def test_workflow_explains_approver_registration_errors(self):
+        guide = (ROOT / "DEMO_WORKFLOW.md").read_text()
+        for required in ("?ii=<internet-identity-canister-id>", "agents/auditors cannot approve", "exact principal"):
+            self.assertIn(required, guide)
+
     def test_workflow_covers_all_demo_features(self):
         guide = (ROOT / "DEMO_WORKFLOW.md").read_text()
         for required in ("demo-up.sh", "demo-status.sh", "two", "AWAITING_TIMELOCK", "BLOCKED_VELOCITY", "prompt injection", "verify_chain", "verify_anchors.py", "Kimi Code", "restore", "timestamp"):
