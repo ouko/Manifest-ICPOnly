@@ -32,6 +32,7 @@ HEADERS = [
 SEED_PATH = PROJECT_ROOT / "demo" / "payments_seed.xlsx"
 PAYMENTS_PATH = PROJECT_ROOT / "demo" / "payments.xlsx"
 TERMINAL_STATES = {"EXECUTED", "REJECTED", "BLOCKED_VELOCITY"}
+ANSI_ESCAPE = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|[()][A-Z0-9]|[@-_])")
 MOCK_BENEFICIARY_PRINCIPAL = "2vxsx-fae"
 
 
@@ -77,8 +78,8 @@ class DfxGateway:
             check=False,
         )
         if result.returncode:
-            raise RuntimeError(result.stderr.strip())
-        return result.stdout.strip()
+            raise RuntimeError(ANSI_ESCAPE.sub("", result.stderr).strip())
+        return ANSI_ESCAPE.sub("", result.stdout).strip()
 
     def propose(self, row):
         if row["kind"] == "Payment":

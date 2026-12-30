@@ -1,4 +1,4 @@
-# SESSION STATE — 2026-12-29 EAT
+# SESSION STATE — 2026-12-30 EAT
 
 ## Goal (one line)
 
@@ -11,14 +11,15 @@ Provide a one-command local demo launcher, a read-only evidence viewer, and a co
 - `scripts/demo-status.sh` — prints the selected canister, pending proposals, chain head, rail verification, 12-entry audit tail, Excel rows, and execution outcomes without modifying them.
 - `DEMO_WORKFLOW.md` and README quickstart — cover first-time identities, two-human approval and rejection, Agent restrictions, Excel success/velocity/timelock states, all three live Kimi MCP scenes, prompt-injection resistance, rail and anchor verification, disposable-copy corruption evidence, outcome timestamps, policy restoration, and cleanup.
 - Demo data — `--with-excel` preserves `demo/payments.xlsx` and creates an isolated `demo/payments_mcp.xlsx` containing the three base rows plus the Mercex prompt-injection row. Both working workbooks are ignored runtime files; the tracked three-row seed is unchanged.
-- Baseline and final suites — 20 Rust tests, 13 existing adapter/outcome tests, 6 anchor tests, and 6 demo script/documentation tests passed; `cargo fmt --check`, `bash -n` for both scripts, and the release canister build during deployment passed.
+- Baseline and final suites — 20 Rust tests, 14 adapter/outcome tests, 6 anchor tests, and 6 demo script/documentation tests (46 total) passed; `cargo fmt --check`, `bash -n` for both scripts, and the release canister build during deployment passed.
 - Live first-run verification — with the replica initially stopped, the launcher deployed Internet Identity and gate `b77ix-eeaaa-aaaaa-qaada-cai`, created the public Agent principal, and started a healthy companion at `http://127.0.0.1:8090/`.
 - Idempotency — repeated base and Excel launches retained the same companion PID `32864`, Excel PID `33409`, and chain head `b53c2ee22bc9fefd10a5825d43718ef7f902ac652eaf18d53dbe8f21b9b114aa`; no proposals or duplicate services were created.
 - Recovery and safety — the launcher restarted a deliberately stopped replica while `GATE_CANISTER_ID` was set and reused the same gate; explicit unavailable ID `aaaaa-aa` was rejected without selecting another gate.
 - Status/API/browser — status returned every required section and `verify_chain = (true)`; outcome GET returned 200 with the selected canister and `chain_valid=true`; POST returned 405. Headless Chrome rendered `Rail verified` with no JavaScript console errors.
 - Anchor workflow — a live one-entry anchor/export verified with `OK entries=1 anchors=1`; existing corruption and restoration unit tests remained green.
 - Fresh-clone GitHub verification — `/tmp/manifest-demo-fresh.YWR9p4` at commit `40e2bb1ce2131f811f9662bc44cb879cbe60c096` reused the healthy gate on port 8091, retained PID `34921` and the same chain head across two launches, passed status/API/browser checks, and stayed clean. Its test companion was stopped.
-- GitHub — implementation and workflow commits through `40e2bb1` were pushed to `https://github.com/ouko/Manifest-ICPOnly` `main`.
+- Adapter error recovery — `DfxGateway.call()` strips ANSI color and character-set escape sequences from dfx stdout/stderr. The regression test reproduces the workbook `IllegalCharacterError`; live reruns recorded clean `PROPOSE_ERROR` notes for all three rows across repeated polls and left the adapter running. Both approval and port-8080 outcome dashboards returned HTTP 200.
+- GitHub — implementation and workflow commits through `141e999` were pushed to `https://github.com/ouko/Manifest-ICPOnly` `main`.
 
 ## In flight (task ID + precisely where)
 
@@ -27,12 +28,12 @@ None. The launcher, status viewer, workflow guide, and verification are complete
 ## Next (the next 1–3 actions, in order)
 
 1. The human Admin follows `DEMO_WORKFLOW.md` sections 2–3 to register two Approvers and the public `excel-agent` principal on gate `b77ix-eeaaa-aaaaa-qaada-cai`.
-2. Run `bash scripts/demo-up.sh --with-excel` and present the Excel and MCP scenes, using two distinct human Approvers and the separate operator execution command.
+2. After Agent registration, watch the running adapter create proposals automatically; present the Excel and MCP scenes, using two distinct human Approvers and the separate operator execution command.
 3. Restore the policies and stop launcher-started services using workflow sections 9–10.
 
 ## Blockers / open questions
 
-No launcher blockers. The live Kimi scenes and browser-based two-human approvals were not rerun in this session because they require the operator's hidden Kimi API key and human Internet Identity decisions; their prior live evidence remains in `04_TASKS.md` T17/T18, and the exact rerun workflow is documented. During verification, dfx 0.15.1 `stop` returned without terminating its replica/proxy on this Mac; the test-owned processes were stopped explicitly before the successful stopped-replica recovery test.
+No launcher or adapter blockers. The current gate contains only its genesis entry, so no proposals or approval requests can appear until the human Admin completes the registrations in `DEMO_WORKFLOW.md` sections 2–3. The live Kimi scenes and browser-based two-human approvals were not rerun in this session because they require the operator's hidden Kimi API key and human Internet Identity decisions; their prior live evidence remains in `04_TASKS.md` T17/T18, and the exact rerun workflow is documented. During verification, dfx 0.15.1 `stop` returned without terminating its replica/proxy on this Mac; the test-owned processes were stopped explicitly before the successful stopped-replica recovery test.
 
 ## Key commands and paths used this session
 
@@ -51,4 +52,4 @@ PATH=/Users/lukeouko/.cargo/bin:$PATH CARGO_INCREMENTAL=0 cargo test --manifest-
 PATH=/Users/lukeouko/.cargo/bin:$PATH cargo fmt --manifest-path src/gate/Cargo.toml --check
 ```
 
-Runtime: local replica and gate `b77ix-eeaaa-aaaaa-qaada-cai` are running; the main outcome companion remains on port 8090 and the Excel adapter remains recorded in `.verification/demo/excel.pid`. The fresh-clone companion on 8091 is stopped. Runtime logs, PID files, screenshots, and anchors are under `.verification/demo`.
+Runtime: local replica and gate `b77ix-eeaaa-aaaaa-qaada-cai` are running; outcome companions are available on ports 8080 and 8090, and the Excel adapter is running with its PID recorded in `.verification/demo/excel.pid`. The fresh-clone companion on 8091 is stopped. Runtime logs, PID files, screenshots, and anchors are under `.verification/demo`.

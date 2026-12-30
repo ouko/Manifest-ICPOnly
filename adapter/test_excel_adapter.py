@@ -1,13 +1,15 @@
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from openpyxl import load_workbook
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from excel_adapter import ExcelAdapter, write_seed
+from excel_adapter import DfxGateway, ExcelAdapter, write_seed
 
 
 class FakeGateway:
@@ -65,6 +67,37 @@ class ExcelOutcomeTests(unittest.TestCase):
     def test_velocity_result_is_recorded(self):
         note = self.verify_result(2, 12, '(variant { 3_456_837 = "daily payment velocity limit exceeded" })', "BLOCKED_VELOCITY")
         self.assertIn("daily payment velocity limit exceeded", note)
+
+    def test_ansi_proposal_error_is_recorded_without_crashing(self):
+        responses = [
+            subprocess.CompletedProcess(
+                args=[],
+                returncode=1,
+                stdout="",
+                stderr="\x1b[31mError: unregistered principal\x1b(B\x1b[0m",
+            ),
+            subprocess.CompletedProcess(args=[], returncode=0, stdout="(vec {})", stderr=""),
+        ]
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            seed_path = root / "seed.xlsx"
+            sheet_path = root / "payments.xlsx"
+            write_seed(seed_path)
+            workbook = load_workbook(seed_path)
+            sheet = workbook.active
+            sheet.delete_rows(3, sheet.max_row - 2)
+            workbook.save(sheet_path)
+            adapter = ExcelAdapter(DfxGateway(canister="test"), sheet_path=sheet_path)
+
+            with patch("excel_adapter.subprocess.run", side_effect=responses):
+                adapter.poll_once()
+
+            updated = load_workbook(sheet_path, data_only=True).active
+            note = updated.cell(2, 9).value
+            self.assertEqual(updated.cell(2, 6).value, "NEW")
+            self.assertIn("PROPOSE_ERROR", note)
+            self.assertIn("unregistered principal", note)
+            self.assertNotIn("\x1b", note)
 
 
 if __name__ == "__main__":
